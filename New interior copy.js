@@ -1,0 +1,1026 @@
+//import * as PIXI from 'pixi.js'
+import *as PIXI from "./node_modules/pixi.js/dist/pixi.mjs"
+//import Viewport from  './node_modules/pixi-viewport/dist/pixi_viewport.';
+class ShapeGraph {
+    constructor() {
+      this.nodes = {};
+      this.edges = {};
+    }
+  
+    addNode(nodeId, node) {
+      this.nodes[nodeId] = node;
+    }
+  
+    removeNode(nodeId) {
+      delete this.nodes[nodeId];
+      // Remove any edges connected to the removed node
+      for (const edgeId in this.edges) {
+        if (this.edges.hasOwnProperty(edgeId)) {
+          const edge = this.edges[edgeId];
+          if (edge.source === nodeId || edge.target === nodeId) {
+            delete this.edges[edgeId];
+          }
+        }
+      }
+    }
+  
+    addEdge(edgeId, sourceNodeId, targetNodeId) {
+      this.edges[edgeId] = { source: sourceNodeId, target: targetNodeId };
+     
+    }
+  
+    removeEdge(edgeId) {
+      delete this.edges[edgeId];
+    }
+    splitEdge(edgeId, newNodeId) {
+      const edge = this.edges[edgeId];
+    
+      if (edge) {
+        // Get the source and target nodes of the existing edge
+        const sourceNodeId = edge.source;
+        const targetNodeId = edge.target;
+    
+        // Generate unique IDs for the new edges
+        const newEdge1Id = Date.now().toString(); // Unique ID for the first edge
+        const newEdge2Id = (Date.now() + 1).toString(); // Unique ID for the second edge
+    
+        // Add the new edges
+        this.addEdge(newEdge1Id, sourceNodeId, newNodeId);
+        this.addEdge(newEdge2Id, newNodeId, targetNodeId);
+    
+        // Remove the original edge
+        this.removeEdge(edgeId);
+    
+        console.log("New Edge 1 ID:", newEdge1Id);
+        console.log("New Edge 2 ID:", newEdge2Id);
+        console.log(this.getAllEdges());
+      }
+    }
+    
+  
+    getEdgePoints() {
+      const edgePoints = [];
+      for (const nodeId of Object.keys(this.nodes)) {
+        edgePoints.push(this.nodes[nodeId]);
+      }
+      return edgePoints;
+    }
+    getNeighbors(nodeId) {
+      const neighbors = [];
+  
+      for (const edgeId in this.edges) {
+        if (this.edges.hasOwnProperty(edgeId)) {
+          const edge = this.edges[edgeId];
+          if (edge.source === nodeId) {
+            neighbors.push(edge.target);
+          } else if (edge.target === nodeId) {
+            neighbors.push(edge.source);
+          }
+        }
+      }
+  
+      return neighbors;
+    }
+    getAllNodes() {
+      return this.nodes;
+    }
+  
+    getAllEdges() {
+      return this.edges;
+    }
+    createShape() {
+        const edgePoints = this.getEdgePoints();
+        const shape = new THREE.Shape();
+        const visitedEdges = new Set();
+      
+        for (const edgeId in this.edges) {
+          if (this.edges.hasOwnProperty(edgeId)) {
+            const edge = this.edges[edgeId];
+            const sourceNodeId = edge.source;
+            const targetNodeId = edge.target;
+      
+            if (
+              this.nodes.hasOwnProperty(sourceNodeId) &&
+              this.nodes.hasOwnProperty(targetNodeId)
+            ) {
+              const sourceNode = this.nodes[sourceNodeId];
+              const targetNode = this.nodes[targetNodeId];
+      
+              const sourceIndex = edgePoints.findIndex(
+                node => node.x === sourceNode.x && node.y === sourceNode.y
+              );
+              const targetIndex = edgePoints.findIndex(
+                node => node.x === targetNode.x && node.y === targetNode.y
+              );
+              console.log("sourcein",sourceIndex,"targetin",targetIndex);
+      
+              if (sourceIndex !== -1 && targetIndex !== -1 && sourceIndex !== targetIndex) {
+                const source = edgePoints[sourceIndex];
+                const target = edgePoints[targetIndex];
+      
+                const edgeKey = `${sourceIndex}-${targetIndex}`;
+      
+                if (!visitedEdges.has(edgeKey)) {
+                  shape.moveTo(source.x, source.y); // Move to the source point before each line
+                  shape.lineTo(target.x, target.y);
+                  visitedEdges.add(edgeKey);
+                }
+                
+              }
+            }
+          }
+        }
+      
+        return shape; 
+      }
+      
+      createPIXIShape() {
+        const edgePoints = this.getEdgePoints();
+        const visitedEdges = new Set();
+        const graphics = new PIXI.Graphics();
+        const edgeIdToGraphics = {}; // Create a mapping from edgeId to graphics object
+      
+        for (const edgeId in this.edges) {
+          if (this.edges.hasOwnProperty(edgeId)) {
+            const edge = this.edges[edgeId];
+            const sourceNodeId = edge.source;
+            const targetNodeId = edge.target;
+      
+            if (
+              this.nodes.hasOwnProperty(sourceNodeId) &&
+              this.nodes.hasOwnProperty(targetNodeId)
+            ) {
+              const sourceNode = this.nodes[sourceNodeId];
+              const targetNode = this.nodes[targetNodeId];
+      
+              const sourceIndex = edgePoints.findIndex(
+                node => node.x === sourceNode.x && node.y === sourceNode.y
+              );
+              const targetIndex = edgePoints.findIndex(
+                node => node.x === targetNode.x && node.y === targetNode.y
+              );
+      
+              if (sourceIndex !== -1 && targetIndex !== -1 && sourceIndex !== targetIndex) {
+                const source = edgePoints[sourceIndex];
+                const target = edgePoints[targetIndex];
+      
+                const edgeKey = `${sourceIndex}-${targetIndex}`;
+      
+                if (!visitedEdges.has(edgeKey)) {
+                  const line = new PIXI.Graphics();
+                  line.lineStyle(15, 0x0000FF); // Line color and width
+                  line.moveTo(source.x, source.y);
+                  line.lineTo(target.x, target.y);
+                  line.edgeId = edgeId; // Store the edgeId on the line
+                  graphics.addChild(line); // Add the line to the graphics container
+                  visitedEdges.add(edgeKey);
+
+                //  console.log("lines",line);
+                }
+              }
+            }
+          }
+        }
+      
+        // Make sure you have access to edgeIdToGraphics when you need to interact with the lines
+       // this.edgeIdToGraphics = edgeIdToGraphics;
+      
+        return graphics;
+      }
+      
+      
+    
+  }
+
+
+  const canvasWidth = window.innerWidth;
+  const canvasHeight = window.innerHeight;
+  
+  // Create a PixiJS application with the shared canvas size
+  const app = new PIXI.Application({ width: canvasWidth, height: canvasHeight, antialias: true, resolution: 1 });
+  app.stage.position.set(0, 0);
+  document.body.appendChild(app.view);
+
+// Create an instance of your modified ShapeGraph
+const shapeGraph = new ShapeGraph();
+
+// Add nodes and edges to the shape graph as needed
+shapeGraph.addNode("node1", { x: 500, y: 500});
+shapeGraph.addNode("node2", { x: 500, y: 1000 });
+shapeGraph.addNode("node3", { x: 1000, y: 1000 });
+shapeGraph.addNode("node4",{x:1000,y:500});
+
+shapeGraph.addEdge("edge1", "node1", "node2");
+shapeGraph.addEdge("edge2", "node2", "node3");
+shapeGraph.addEdge("edge3", "node3", "node4");
+
+// Create a PIXI.js shape based on the graph
+let pixiShape = shapeGraph.createPIXIShape();
+pixiShape.name = "shape";
+
+// Add the PIXI.js shape to the PIXI stage
+app.stage.addChild(pixiShape);
+//console.log("edgeIdToGraphics",pixiShape.children);
+
+
+
+let selectedCircle = null;
+let isDragging = false;
+let clickedCircle = null;
+let clickecirid=null;
+let neighbors= null;
+    
+ let selectedNode = null;
+ const allnode=shapeGraph.getAllNodes();
+// console.log("nodes",allnode);
+
+ let isrectselected= false;
+
+ let isclicked=false;
+ const instatiatebutton=document.getElementById("instatiate")
+ document.getElementById('instatiate').addEventListener('click', () => {
+  isclicked=true;
+ 
+});
+ pixiShape.interactive = true; // Enable interaction
+ pixiShape.buttonMode = true; // Set cursor to pointer
+
+
+ let selectedEdgeId = null;
+
+// Add 'mousedown' event listener to the PIXI.js app.view
+app.view.addEventListener('mousedown', (event) => {
+  // Get the cursor coordinates relative to the PIXI app.view
+  const cursorX = event.clientX - app.view.getBoundingClientRect().left;
+  const cursorY = event.clientY - app.view.getBoundingClientRect().top;
+
+  
+
+  circles.forEach((circleData) => {
+    const circle = circleData.circle;
+
+    if (circle.containsPoint(new PIXI.Point(cursorX, cursorY))) {
+      // This circle was clicked
+      clickedCircle = circleData.node;
+      //console.log("clickednode",clickedCircle );
+    // shapeGraph.getNeighbors(clickedCircle);
+      clickecirid=circleData.nodeId;
+      neighbors= shapeGraph.getNeighbors(clickecirid );
+     // con
+      selectedNode = shapeGraph.nodes[clickecirid];
+     
+     selectedCircle=circle;
+     isDragging = true;
+    }
+    //    
+  });
+})
+
+app.view.addEventListener('mousemove', (event) => {
+  let cursorX = event.clientX - app.view.getBoundingClientRect().left;
+  let cursorY = event.clientY - app.view.getBoundingClientRect().top;
+
+  if (isDragging && selectedCircle) {
+    let cursorX = event.clientX - app.view.getBoundingClientRect().left;
+    let cursorY = event.clientY - app.view.getBoundingClientRect().top;
+    let snappedCursorX = cursorX;
+    let snappedCursorY = cursorY;
+    // Update the position of the selected circle to follow the mouse
+    selectedCircle.x = snappedCursorX ;
+    selectedCircle.y = snappedCursorY; 
+    clickedCircle.x=selectedCircle.x;
+    clickedCircle.y=selectedCircle.y;
+    for (const neighborId of neighbors) {
+      const neighborNode = shapeGraph.nodes[neighborId];
+      console.log("nodesneigbour",neighborNode);
+
+      // Calculate the angle in radians
+      const angleRadians = Math.atan2(
+        neighborNode.y - selectedNode.y,
+        neighborNode.x - selectedNode.x
+      );
+
+      // Convert radians to degrees
+      const angleDegrees = (angleRadians * 180) / Math.PI;
+      //console.log(`Angle between ${clickedCircle} and ${neighborId}: ${angleDegrees} degrees`);
+       const snappedCursor = snapCursorPosition(neighborNode, snappedCursorX, snappedCursorY,angleDegrees);
+      snappedCursorX = snappedCursor.x;
+      snappedCursorY = snappedCursor.y; ;
+     
+     selectedCircle.x = snappedCursorX
+     selectedCircle.y =snappedCursorY
+     clickedCircle.x = selectedCircle.x;
+     clickedCircle.y = selectedCircle.y;
+     removeExistingShapeAndCreateNewShape();
+       
+    }
+   
+
+
+    
+   
+    
+    
+    
+  }
+  if(isrectselected){
+    pixiObject.x=cursorX
+    pixiObject.y=cursorY
+    updateThreeObjectPosition();
+    
+  }
+});
+
+app.view.addEventListener('mouseup', () => {
+  // Stop dragging when the mouse button is released
+  isDragging = false;
+  selectedCircle = null;
+  clickedCircle=null;
+  isrectselected=false;
+  
+ 
+  //selectedEdgeId = null;
+
+ clickecirid=null;
+ neighbors= null;
+    
+ selectedNode = null;
+});
+function snapCursorPosition(nearestNode, pointx, pointy,angles) {
+  // const dx = pointx - nearestNode.x;
+  // const dy = pointy - nearestNode.y;
+  // const angleRadians = Math.atan2(dy, dx);
+  // const angleDegrees = (angleRadians * 180) / Math.PI;
+
+  const snapRanges = [
+    { min: -10, max: 10, axis: 'x' }, // Snap to x-axis within ±10 degrees
+    { min: 80, max: 100, axis: 'y' }, // Snap to y-axis within ±10 degrees
+    { min: 170, max: 190, axis: 'x' }, // Snap to x-axis within ±10 degrees
+    { min: -100, max: -80, axis: 'y' } // Snap to y-axis within ±10 degrees
+  ];
+
+  for (const snapRange of snapRanges) {
+    if (angles >= snapRange.min && angles <= snapRange.max) {
+      if (snapRange.axis === 'x') {
+        // Snap to the x-axis
+        pointy = nearestNode.y;
+       // console.log("pointy",nearestNode.y);
+      } else if (snapRange.axis === 'y') {
+        // Snap to the y-axis
+        pointx = nearestNode.x;
+      //  console.log("pointy",pointy);
+      }
+    }
+  }
+
+  return { x: pointx, y: pointy };
+}
+
+// Create an array to store references to the circles and associated nodes
+const circles = [];
+
+
+// Function to add circles for new nodes
+function addCirclesForNewNodes() {
+  for (const nodeId in shapeGraph.nodes) {
+    if (shapeGraph.nodes.hasOwnProperty(nodeId)) {
+      const node = shapeGraph.nodes[nodeId];
+
+      const existingCircle = circles.find((circleData) => circleData.node === node);
+      if (!existingCircle) {
+        const circle = new PIXI.Graphics();
+        circle.beginFill(0x00ff00);
+        circle.drawCircle(0, 0, 10);
+        circle.endFill();
+
+        circle.x = node.x;
+        circle.y = node.y;
+        
+        circle.interactive = true; // Ensure interaction is enabled
+
+        circle.data = { node, nodeId};
+        
+        const container = new PIXI.Container();
+        app.stage.addChild(container);
+
+        container.addChild(circle);
+
+        circles.push({ circle, node ,nodeId});
+
+      //  console.log("Circle added for new node", node);
+      }
+    }
+  }
+}
+
+
+let eventsActive = false;
+
+
+document.getElementById('addWallButton').addEventListener('click', () => {
+  eventsActive = true;
+});
+
+document.getElementById('cancelButton').addEventListener('click', () => {
+  eventsActive = false;
+  // Clear any existing lines or state here if needed.
+});
+
+
+addCirclesForNewNodes();
+function updateCircles() {
+  // Remove all existing circles
+  circles.forEach((circleData) => {
+    const circle = circleData.circle;
+    app.stage.removeChild(circle);
+  });
+  circles.length = 0; // Clear the circles array
+
+  // Create and add circles for new nodes
+  addCirclesForNewNodes();
+}
+function removeExistingShapeAndCreateNewShape() {
+  // Remove the existing PixiJS shape from the stage
+  const existingPixiShape = app.stage.getChildByName("shape");
+  if (existingPixiShape) {
+    app.stage.removeChild(existingPixiShape);
+  //  console.log("existingshape",existingPixiShape);
+  }
+
+  // Create and add the new PixiJS shape to the stage
+   pixiShape= shapeGraph.createPIXIShape();
+  pixiShape.name = "shape";
+  app.stage.addChild( pixiShape);
+  pixiShape.interactive = true; // Enable interaction
+  pixiShape.buttonMode = true;
+  console.log("puxuus",pixiShape)
+ 
+
+  // Remove the existing Three.js shape from the scene
+  if (scene.getObjectByName("shape")) {
+    const existingThreeShape = scene.getObjectByName("shape");
+    scene.remove(existingThreeShape);
+  }
+
+  // Create and add the new Three.js shape to the scene
+  const newThreeShape = new THREE.Mesh(
+    new CustomExtrudeGeometry(shapeGraph.createShape(), extrudeSettings),
+    material
+  );
+  newThreeShape.position.set(0, 0, -100);
+  newThreeShape.name = "shape";
+  scene.add(newThreeShape);
+  //console.log("edges",shapeGraph.getAllEdges())
+
+}
+
+
+
+
+//#region 
+let nodenumber=null
+
+let addedges=[];
+
+app.view.addEventListener('click', (event) => {
+   if (!eventsActive) {
+    return; // Do nothing if events are not active.
+  }
+
+  const cursorX = event.clientX - app.view.getBoundingClientRect().left;
+  const cursorY = event.clientY - app.view.getBoundingClientRect().top;
+  pixiShape.children.forEach(line => {
+    const bounds = line.getBounds();
+    if (
+      cursorX >= bounds.x && cursorX <= bounds.x + bounds.width &&
+      cursorY >= bounds.y && cursorY <= bounds.y + bounds.height
+    ) {
+      // Cursor is over this line
+      selectedEdgeId = line.edgeId;
+      return; // No need to continue checking other lines
+    }
+  });
+  // if (selectedEdgeId !== null) {
+  //   shapeGraph.splitEdge(selectedEdgeId,nodenumber);
+  //   console.log("splitedge",shapeGraph.splitEdge(selectedEdgeId,nodenumber));
+  //   updateCircles();
+  //   removeExistingShapeAndCreateNewShape();
+  // }
+  
+
+  
+  let clickedCircle = null;
+
+  // Iterate through circles and check if the click event intersects with any circle
+  circles.forEach((circleData) => {
+    const circle = circleData.circle;
+    
+    if (circle.containsPoint(new PIXI.Point(cursorX, cursorY))) {
+      // This circle was clicked
+      clickedCircle = circleData.nodeId;
+    //  console.log("clickednode",clickedCircle );
+      addedges.push(clickedCircle);
+    //  console.log("clickededge",addedges);
+      
+    }
+    //    
+  });
+  if(selectedEdgeId !== null){
+    const nodeId = Date.now().toString();
+    const node = { x: cursorX, y: cursorY };
+    //addedges.push(nodeId);
+    shapeGraph.addNode(nodeId, node);
+    console.log("edgeiddd",selectedEdgeId);
+    //nodenumber=nodeId;
+    shapeGraph.splitEdge(selectedEdgeId,nodeId);
+    console.log("splitedge",shapeGraph.splitEdge(selectedEdgeId,nodeId));
+   
+ //   console.log("Node add,ed:", node);
+    updateCircles();
+    removeExistingShapeAndCreateNewShape();
+    selectedEdgeId=null;
+
+  }
+ 
+  if (clickedCircle === null) {
+   
+    // No circle was clicked, add a new node
+    if (addedges.length==null){
+    const nodeId = Date.now().toString();
+    const node = { x: cursorX, y: cursorY };
+    addedges.push(nodeId);
+    shapeGraph.addNode(nodeId, node);
+    console.log("edgeiddd",selectedEdgeId);
+    //nodenumber=nodeId;
+    shapeGraph.splitEdge(selectedEdgeId,nodeId);
+    console.log("splitedge",shapeGraph.splitEdge(selectedEdgeId,nodeId));
+   
+ //   console.log("Node add,ed:", node);
+    updateCircles();
+    removeExistingShapeAndCreateNewShape();
+    }
+    //console.log(addedges);
+   
+   
+    if (addedges.length<2){
+      const nodeId = Date.now().toString();
+      const node = { x: cursorX, y: cursorY };
+      addedges.push(nodeId);
+
+       shapeGraph.addNode(nodeId, node);
+    //  console.log("Node added:", node);
+  
+   // updateCircles();
+
+     
+      
+    }
+    if(addedges.length==2){
+
+      const edgeId=Date.now().toString();
+      const sourcesnode=addedges.data;
+    //  console.log(sourcesnode);
+      shapeGraph.addEdge(edgeId,addedges[0],addedges[1]);
+   //   console.log("shapegraph edges",shapeGraph.edges);
+      updateCircles();
+      removeExistingShapeAndCreateNewShape()// console.log("addedges",addedges[0].nodeId);
+      addedges.length = 0;
+
+    }
+   
+    
+  }
+  if(addedges.length==2){
+
+    const edgeId=Date.now().toString();
+    const sourcesnode=addedges.data;
+  //  console.log(sourcesnode);
+    shapeGraph.addEdge(edgeId,addedges[0],addedges[1]);
+  //  console.log("shapegraph edges",shapeGraph.edges);
+    updateCircles();
+
+
+    removeExistingShapeAndCreateNewShape();
+   //  console.log("addedges",addedges[0].nodeId);
+    addedges.length = 0;
+
+  }});
+
+  function snapping(event) {
+    if (!eventsActive) {
+      return; // Do nothing if events are not active.
+    }
+   
+   const cursorX = event.clientX - app.view.getBoundingClientRect().left;
+  const cursorY = event.clientY - app.view.getBoundingClientRect().top;
+ nearestnodes(cursorX,cursorY);}
+
+ 
+ app.view.addEventListener("mousemove", snapping);
+
+ function nearestnodes(pointx,pointy){
+
+  let nearestNode=null
+  var minDistance = 300;
+for (const circleData of circles) {
+    const circle = circleData.circle;
+    const node = circleData.node;
+    const dx = pointx - circle.x;
+    const dy = pointy- circle.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    //console.log("minDistance",distance);
+
+    if (distance < minDistance) {
+      minDistance = distance;
+    
+      nearestNode = node;
+   //   console.log("nearestnode",nearestNode);
+      // calculateAngle(nearestNode, pointx,pointy);
+      // drawAxisLines(nearestNode, pointx,pointy);
+
+
+    }
+    if (nearestNode) {
+     // console.log("Nearest node:", nearestNode);
+      calculateAngle(nearestNode, pointx, pointy);
+      drawAxisLines(nearestNode, pointx, pointy);
+   
+  }}
+
+
+
+ }
+
+ function calculateAngle(nearestNode, pointx,pointy) {
+  // Subtract the nearest node position from the cursor position
+  const relativePosition = new THREE.Vector3(
+    pointx- nearestNode.x,
+    pointy - nearestNode.y,
+    0 // Assuming the z-coordinate is 0
+  );
+const localPosition = relativePosition.clone();
+const angleRadians = Math.atan2 (localPosition.y, localPosition.x);
+const angleDegrees = (angleRadians *180) / Math.PI;
+  return angleDegrees;
+
+}
+
+let atcursorposition=null
+
+let xAxisLine = null;
+let yAxisLine = null;
+
+function drawAxisLines(nearestNode, pointx,pointy) {
+  // Calculate the angle between the cursor and the nearest node
+  const dx = pointx- nearestNode.x;
+  const dy = pointy- nearestNode.y;
+  const angleRadians = Math.atan2(dy, dx);
+  const angleDegrees = (angleRadians * 180) / Math.PI;
+ // console.log("angel",angleDegrees);
+
+  const snapRanges = [
+    { min: -10, max: 10, axis: 'x' }, // Snap to x-axis within ±10 degrees
+    { min: 80, max: 100, axis: 'y' }, // Snap to y-axis within ±10 degrees
+    { min: 170, max: 190, axis: 'x' }, // Snap to x-axis within ±10 degrees
+    { min: -100, max: -80, axis: 'y' } // Snap to y-axis within ±10 degrees
+  ];
+
+ 
+   // Check if the angle falls within any of the snap ranges
+   for (const snapRange of snapRanges) {
+     if (angleDegrees >= snapRange.min && angleDegrees <= snapRange.max) {
+      //console.log('snaprange',snapRange.axis);
+       // Clear the lines if they already exist
+       clearAxisLines();
+
+ 
+       // Draw lines for the specified axis
+       if (snapRange.axis === 'x') {
+       // console.log("done",snapRange.axis);
+         // Draw x-axis line
+         const xLine = new PIXI.Graphics();
+         xLine.lineStyle(1, 0x0000FF,8); // Line thickness, color, alpha
+         //console.log("xlibe",xLine);
+         xLine.moveTo(nearestNode.x - 1000, nearestNode.y); 
+         
+         xLine.lineTo(nearestNode.x + 1000, nearestNode.y); 
+         //console.log("xposition",xLine._bounds);// Ending point
+         app.stage.addChild(xLine);
+         xAxisLine = xLine; // Store the line for later removal
+        
+
+       
+       } else if (snapRange.axis === 'y') {
+         // Draw y-axis line
+         const yLine = new PIXI.Graphics();
+         yLine.lineStyle(2, 0x0000FF, 8); // Line thickness, color, alpha
+         yLine.x = nearestNode.x; // Set X coordinate of the line
+         yLine.y = nearestNode.y - 1000; // Set Y coordinate of the line
+         yLine.moveTo(0, 0); // Start from the relative origin (0, 0)
+         yLine.lineTo(0, 2000); // Ending point
+         app.stage.addChild(yLine);
+         yAxisLine = yLine; // Store the line for later removal
+        const xDistance = Math.abs(yAxisLine.x- pointx);
+        //console.log("X Distance to yAxisLine:", xDistance,"yaxisline",yAxisLine.position);
+        if(xDistance<20){
+          pointx=yAxisLine.x;
+          atcursorposition=pointx;
+         // console.log('postion of cursor',pointx);
+
+
+        }
+        //console.log("pointx",pointx,pointy)
+
+         
+       }
+ 
+       return; // Exit the loop once the lines are added
+     }
+   }
+ 
+   // Clear the lines when the cursor angle is not within any range
+   clearAxisLines();
+ }
+ 
+ // Function to clear the existing axis lines
+ function clearAxisLines() {
+   if (xAxisLine) {
+    app.stage.removeChild(xAxisLine);
+     xAxisLine = null;
+   }
+   if (yAxisLine) {
+    app.stage.removeChild(yAxisLine);
+     yAxisLine = null;
+   }
+ }
+ function calculateDistance(x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+//#endregion
+
+
+//#region 
+
+var scene = new THREE.Scene();
+
+
+const intialshapes=shapeGraph.createShape();
+
+console.log("intial shape",intialshapes)
+
+
+class CustomExtrudeGeometry extends THREE.BufferGeometry {
+  constructor(intialshapes, extrudeSettings) {
+    super();
+
+    const vertices = [];
+    const faces = [];
+
+    const depth = extrudeSettings.depth || 100; // Set default extrusion depth if not provided
+
+    const numPoints = intialshapes.curves.length;
+
+    // Extrude each curve segment
+    for (let i = 0; i < numPoints; i++) {
+      const curve = intialshapes.curves[i];
+
+      const extrudedPoints = curve.getSpacedPoints(1); // Get extruded points for each curve segment
+
+      const startIndex = vertices.length / 3; // Starting index for the current curve segment
+
+      // Add the extruded points as vertices
+      for (let j = 0; j < extrudedPoints.length; j++) {
+        const point = extrudedPoints[j];
+        vertices.push(point.x, point.y, 0); // Add bottom face vertex
+        vertices.push(point.x, point.y, depth); // Add top face vertex
+      }
+
+      // Add the faces connecting the vertices
+      const numVertices = extrudedPoints.length;
+      if (numVertices >= 2) {
+        for (let k = 0; k < numVertices - 1; k++) {
+          const v1 = startIndex + k * 2;
+          const v2 = startIndex + k * 2 + 1;
+          const v3 = startIndex + (k + 1) * 2;
+          const v4 = startIndex + (k + 1) * 2 + 1;
+          
+
+          faces.push(v1, v2, v3, v3, v2, v4);
+        }
+      }
+    }
+
+    //Check if the shape is closed
+    const closedLoops = findClosedLoops(shapeGraph);
+
+    // Form top and bottom faces for closed loops
+    for (const loop of closedLoops) {
+      const numVertices = loop.length;
+      console.log("loop",loop);
+
+      // Create top face
+      for (let i = 0; i < numVertices; i++) {
+        const v1 = loop[i] * 2 + 1; // Use top face vertices
+        const v2 = loop[(i + 1) % numVertices] * 2 + 1;
+        const v3 = loop[i] * 2; // Use bottom face vertices
+        faces.push(v1, v2, v3);
+      }
+
+      // Create bottom face
+      for (let i = 0; i < numVertices; i++) {
+        const v1 = loop[(i + 1) % numVertices] * 2; // Use bottom face vertices
+        const v2 = loop[i] * 2 + 1; // Use top face vertices
+        const v3 = loop[i] * 2; // Use bottom face vertices
+        faces.push(v1, v2, v3);
+      }
+    }
+
+    // Set the vertices and faces of the geometry
+    this.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    this.setIndex(faces);
+  }
+}
+function findClosedLoops(shapeGraph) {
+  const closedLoops = [];
+
+  // Perform BFS starting from each node
+  for (const nodeId in shapeGraph.nodes) {
+    if (shapeGraph.nodes.hasOwnProperty(nodeId)) {
+      const startNode = shapeGraph.nodes[nodeId];
+      const visited = new Set();
+      const parentMap = new Map();
+      const queue = [startNode];
+      let foundLoop = false;
+
+      while (queue.length > 0) {
+        const currentNode = queue.shift();
+        visited.add(currentNode);
+
+        // Explore the neighbors of the current node
+        for (const neighborId of shapeGraph.getNeighbors(currentNode.id)) {
+          if (neighborId === startNode.id) {
+            // Found a closed loop
+            parentMap.set(neighborId, currentNode.id);
+            foundLoop = true;
+            break;
+          }
+
+          if (!visited.has(neighborId)) {
+            queue.push(shapeGraph.nodes[neighborId]);
+            parentMap.set(neighborId, currentNode.id);
+          }
+        }
+
+        if (foundLoop) {
+          break;
+        }
+      }
+
+      if (foundLoop) {
+        const loop = [];
+        let currentNode = startNode;
+
+        // Reconstruct the closed loop using the parent map
+        while (currentNode !== null) {
+          loop.unshift(currentNode.id);
+          currentNode = shapeGraph.nodes[parentMap.get(currentNode.id)];
+        }
+
+        closedLoops.push(loop);
+      }
+    }
+  }
+
+  return closedLoops;
+}
+
+
+
+const extrudeSettings = {
+  steps: 100,
+  depth: 700,
+  bevelEnabled: true
+};
+
+const customExtrudeGeometry = new CustomExtrudeGeometry(intialshapes, extrudeSettings);
+const material = new THREE.MeshBasicMaterial({ color: 0xff0000 ,wireframe:true});
+const mesh = new THREE.Mesh(customExtrudeGeometry, material);
+mesh.name="shape";
+mesh.position.set(0, 0, -100);
+
+scene.add(mesh);
+//console.log("meshed",mesh);
+
+
+
+var perspCamera =new THREE.PerspectiveCamera(
+  75,
+  canvasWidth / canvasHeight,
+  0.1,
+ 10000
+);
+perspCamera.position.set(0, 0, 100);
+
+
+perspCamera.lookAt(0,0,0);
+perspCamera.name="prespective camera"
+const canvas = document.getElementById('three-container'); // or 'pixi-container'
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+document.body.appendChild( renderer.domElement );
+var controls = new THREE.OrbitControls( perspCamera, renderer.domElement );
+controls.enableRotate=true;
+const translate = new THREE.Matrix4();
+translate.makeTranslation(-canvasWidth / 2, -canvasHeight / 2, 0);
+
+  const cubeGeometry = new THREE.BoxGeometry(200, 200, 200); // Specify the size of the cube
+const cubeMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00 }); // Specify the material
+const cube = new THREE.Mesh(cubeGeometry, cubeMaterial);
+cube.applyMatrix4(translate);
+
+// Set the position of the cube at the top-left corner (0,0)
+cube.position.set(0, 0, 0);
+
+// Add the cube to the Three.js scene
+scene.add(cube);
+ // Render loop
+  var animate = function () {
+  requestAnimationFrame( animate );
+  controls.update();
+  renderer.render( scene, perspCamera );
+  };
+  animate();
+
+let currentScene = 'pixi'; // Initial scene is Pixi.js
+// Function to toggle the scene between Pixi.js and Three.js
+function toggleScene() {
+  if (currentScene === 'pixi') {
+    // Switch to Three.js scene
+    app.view.style.display = 'none';
+    document.getElementById('three-container').style.display = 'block';
+    currentScene = 'three';
+  } else {
+    // Switch to Pixi.js scene
+    document.getElementById('three-container').style.display = 'none';
+    app.view.style.display = 'block';
+    currentScene = 'pixi';
+  }
+}
+document.getElementById('orthoButton').addEventListener('click', toggleScene);
+document.getElementById('perpButton').addEventListener('click', toggleScene);
+toggleScene();
+// Function to convert Pixi.js coordinates to Three.js coordinates
+function pixiToThree(pixiX, pixiY) {
+  // Apply any necessary transformations
+  const threeX = pixiX;  // Adjust as needed
+  const threeY = pixiY;  // Adjust as needed
+  return { x: threeX, y: threeY };
+}
+// Function to convert Three.js coordinates to Pixi.js coordinates
+function threeToPixi(threeX, threeY) {
+  // Apply any necessary transformations
+  const pixiX = threeX;  // Adjust as needed
+  const pixiY = threeY;  // Adjust as needed
+  return { x: pixiX, y: pixiY };
+}
+const pixiObject = new PIXI.Graphics();
+pixiObject.beginFill(0xFF0000);
+pixiObject.drawRect(0, 0, 100, 100);
+pixiObject.endFill();
+const boxGeometry = new THREE.BoxGeometry(100, 100, 100);
+const materials = new THREE.MeshBasicMaterial({ color: 0x00FF00 });
+const threeObject = new THREE.Mesh(boxGeometry, materials);
+// Function to update the Three.js object's position
+function updateThreeObjectPosition() {
+  // Convert Pixi.js coordinates to Three.js coordinates
+  const threeCoords = pixiToThree(pixiObject.x, pixiObject.y);
+ // console.log("threecords",threeCoords);
+
+  // Update the position of the Three.js object
+  threeObject.position.set(threeCoords.x, threeCoords.y, threeObject.position.z);
+}
+pixiObject.interactive = true;
+pixiObject.buttonMode = true;
+function instantiate(pixix, pixiy) {
+  // Create a new PixiJS object
+  
+  pixiObject.x = pixix; // Set the initial Pixi.js position
+  pixiObject.y = pixiy; // Set the initial Pixi.js position
+  app.stage.addChild(pixiObject);
+
+  // Convert PixiJS coordinates to Three.js coordinates
+  const threeCoords = pixiToThree(pixiObject.x, pixiObject.y);
+ // console.log("threeCoords", threeCoords);
+
+  // Create a new Three.js object (You should define and initialize this object elsewhere)
+
+  threeObject.position.set(threeCoords.x, threeCoords.y, 0);
+  scene.add(threeObject);
+ // console.log("threeobject",threeObject.position);
+}
+
+
+//#endregion
