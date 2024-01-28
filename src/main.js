@@ -466,13 +466,18 @@ window.addEventListener("resize", onResize);
 // Add event listener for mouse down on the viewport
 viewport.on("pointerdown", (event) => {
 
-  const pointerPosition = event.data.getLocalPosition(viewport);
+  const globalPosition = event.data.global; // Get the global position
+
+  // Adjust the coordinates based on the viewport's position
+  
+  console.log("pointerspoition",globalPosition);
+
   
   circles.forEach((circleData) => {
     const circle = circleData.circle;
 
     // Check if the click happened inside the circle
-    if (circle.containsPoint(new PIXI.Point(pointerPosition.x, pointerPosition.y))) {
+    if (circle.containsPoint(new PIXI.Point(globalPosition .x, globalPosition .y))) {
       // This circle was clicked
       clickedCircle = circleData.node;
       shapeGraph.getNeighbors(clickedCircle);
@@ -493,9 +498,12 @@ console.log("pointerdown",selectedNode);
 let nearsnapnodess=null;
 
 viewport.on('pointermove', (event) => {
-  const pointerPosition = event.data.getLocalPosition(viewport); // Get the pointer position relative to the viewport
+  const globalPosition = event.data.global;
+  
 
   if (isDragging && selectedCircle) {
+    const pointerPosition =   viewport.toLocal(globalPosition);
+    console.log("pointerpositon",pointerPosition,viewport);
     let snappedCursorX = pointerPosition.x;
     let snappedCursorY = pointerPosition.y;
 
@@ -693,7 +701,11 @@ viewport.on("pointerdown", (event) => {
     return; // Do nothing if events are not active.
   }
   
-  const pointerPosition = event.data.getLocalPosition(viewport); // Get the pointer position relative to the viewport
+  const globalPosition = event.data.global;
+  
+
+ 
+    const pointerPosition =   viewport.toLocal(globalPosition); // Get the pointer position relative to the viewport
 
   let clickedCircle = null;
 
@@ -701,7 +713,7 @@ viewport.on("pointerdown", (event) => {
   circles.forEach((circleData) => {
     const circle = circleData.circle;
 
-    if (circle.containsPoint(new PIXI.Point(pointerPosition.x, pointerPosition.y))) {
+    if (circle.containsPoint(new PIXI.Point( globalPosition.x, globalPosition .y))) {
       // This circle was clicked
       clickedCircle = circleData.nodeId;
       addedges.push(clickedCircle);
@@ -717,8 +729,8 @@ viewport.on("pointerdown", (event) => {
   pixiShape.children.forEach((line) => {
     const bounds = line.getBounds();
     if (
-      pointerPosition.x >= bounds.x && pointerPosition.x <= bounds.x + bounds.width &&
-      pointerPosition.y >= bounds.y && pointerPosition.y <= bounds.y + bounds.height
+      globalPosition .x >= bounds.x &&globalPosition .x <= bounds.x + bounds.width &&
+      globalPosition .y >= bounds.y &&globalPosition .y <= bounds.y + bounds.height
     ) {
       // Cursor is over this line
       selectedEdgeIds = line.edgeId;
