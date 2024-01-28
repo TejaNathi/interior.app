@@ -377,9 +377,9 @@ pixiShapepolygons.forEach((polygon, index) => {
 
 function updatePolygons() {
   // Remove existing polygons
-  app.stage.children.forEach(child => {
+  viewport.children.forEach(child => {
     if (child.name && child.name.startsWith('polygon_')) {
-      app.stage.removeChild(child);
+      viewport.removeChild(child);
     }
   });
 
@@ -387,9 +387,10 @@ function updatePolygons() {
   const pixiShapepolygons = shapeGraph.createShapesFromCycles();
   pixiShapepolygons.forEach((polygon, index) => {
     polygon.name = `polygon_${index}`;
-    app.stage.addChild(polygon);
+    viewport.addChild(polygon);
   });
 }
+
 
 
 // Create a PIXI.js shape based on the graph
@@ -536,14 +537,16 @@ viewport.on('pointermove', (event) => {
       clickedCircle.x = selectedCircle.x;
       clickedCircle.y = selectedCircle.y;
     }
-
+ updatePolygons();
     removeExistingShapeAndCreateNewShape();
+   
   }
 
   if (isrectselected) {
     pixiObject.x = pointerPosition.x;
     pixiObject.y = pointerPosition.y;
     updateThreeObjectPosition();
+    
   }
 });
 
