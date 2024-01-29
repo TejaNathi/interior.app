@@ -317,7 +317,11 @@ class ShapeGraph {
   const canvasHeight = window.innerHeight;
   
   // Create a PixiJS application with the shared canvas size
-  const app = new PIXI.Application()
+  const app = new PIXI.Application({
+    width: canvasWidth,
+    height: canvasHeight,
+    
+  })
 document.body.appendChild(app.view)
 // Create an instance of your modified ShapeGraph
 const shapeGraph = new ShapeGraph();
@@ -326,8 +330,8 @@ const shapeGraph = new ShapeGraph();
 const viewport = new Viewport({
     screenWidth: window.innerWidth,
     screenHeight: window.innerHeight,
-    worldWidth: 10000,
-    worldHeight: 10000,
+    worldWidth: canvasWidth,
+    worldHeight: canvasHeight,
     divWheel: app.view,
 
     events: app.renderer.events// the interaction module is important for wheel to work properly when renderer.view is placed or scaled
@@ -697,94 +701,140 @@ function removeExistingShapeAndCreateNewShape() {
 //let nodenumber=null
 
 let addedges = [];
-let selectedEdgeIds = null; // Initialize selectedEdgeId
-
+let selectedEdgeIds = null;
+let clickedCircles = null; 
 viewport.on("pointerdown", (event) => {
   if (!eventsActive) {
     return; // Do nothing if events are not active.
   }
   
   const globalPosition = event.data.global;
-  
+  const pointerPosition = viewport.toLocal(globalPosition);
 
- 
-    const pointerPosition =   viewport.toLocal(globalPosition); // Get the pointer position relative to the viewport
+  if (mouseoncirle) {
+    handleCircleClick();
+    handleEdgeCreation();
+    console.log("Working on handling circle click");
+  } else {
+    pixiShape.children.forEach((line) => {
+      const bounds = line.getBounds();
+      if (
+        globalPosition.x >= bounds.x && globalPosition.x <= bounds.x + bounds.width &&
+        globalPosition.y >= bounds.y && globalPosition.y <= bounds.y + bounds.height
+      ) {
+        // Cursor is over this line
+        selectedEdgeIds = line.edgeId;
+        return; // No need to continue checking other lines
+      }
+    });
 
-  let clickedCircle = null;
+    if (selectedEdgeIds !== null) {
+      const nodeId = Date.now().toString();
+      const node = { x: pointerPosition.x, y: pointerPosition.y };
+      shapeGraph.addNode(nodeId, node);
+      shapeGraph.splitEdge(selectedEdgeIds, nodeId);
+      addedges.length = 0;
+      removeExistingShapeAndCreateNewShape();
+      updateCircles();
+      updatePolygons();
+      console.log("Working on handling edge selection");
+      return;
+    } else {
+      handleNodeCreation(pointerPosition);
+      console.log("Working on handling node creation");
+    }
+  }
+});
 
-  // Iterate through circles and check if the click event intersects with any circle
+let mouseovercircle=null;
+let mouseoncirle=false;
+
+
+viewport.on("pointermove", (event) =>{
+
+  if (!eventsActive) {
+    return; // Do nothing if events are not active.
+  }
+
+  const globalPosition = event.data.global;
+
+  // Iterate through circles to check if pointer is over any circle
   circles.forEach((circleData) => {
     const circle = circleData.circle;
 
-    if (circle.containsPoint(new PIXI.Point( globalPosition.x, globalPosition .y))) {
-      // This circle was clicked
-      clickedCircle = circleData.nodeId;
-      addedges.push(clickedCircle);
-      updateCircles();
-      console.log("circleclicked", clickedCircle);
-      removeExistingShapeAndCreateNewShape();
-      return; // Break the loop after finding the clicked circle
+    if (circle.containsPoint(new PIXI.Point(globalPosition.x, globalPosition.y))) {
+      // Increase circle size when pointer is over it
+      circle.scale.set(1.2); // Example: Increase size by 20%
+      mouseovercircle=circleData.nodeId;
+      mouseoncirle=true;
+      console.log("mouseovecircle",mouseoncirle);
+     
+    } else {
+      // Restore original size when pointer is outside the circle
+      circle.scale.set(1);
+      
+    // Example: Restore to original size
     }
   });
+});
+viewport.on("pointerout",(event) =>{
 
-  // Check if the pointer is over any line
-  let selectedEdgeIds = null;
-  pixiShape.children.forEach((line) => {
-    const bounds = line.getBounds();
-    if (
-      globalPosition .x >= bounds.x &&globalPosition .x <= bounds.x + bounds.width &&
-      globalPosition .y >= bounds.y &&globalPosition .y <= bounds.y + bounds.height
-    ) {
-      // Cursor is over this line
-      selectedEdgeIds = line.edgeId;
-      return; // No need to continue checking other lines
-    }
+
+  if (!eventsActive) {
+    return; // Do nothing if events are not active.
+  }
+  // Restore original size of all circles when pointer moves out of viewport
+  circles.forEach((circleData) => {
+    const circle = circleData.circle;
+    circle.scale.set(1); // Example: Restore to original size
   });
+  mouseoncirle=false;
+  console.log("mouseovecircle",mouseoncirle);
+});
+function handleCircleClick() {
+  
+  clickedCircles = mouseovercircle;
+  addedges.push(clickedCircles);
+  updateCircles();
+  console.log("circleclicked", clickedCircles);
+  removeExistingShapeAndCreateNewShape();
 
-  if (selectedEdgeIds !== null) {
+}
+function handleEdgeCreation() {
+  if (addedges.length === 2) {
+   
+  
+  const edgeId = Date.now().toString();
+  shapeGraph.addEdge(edgeId, addedges[0], addedges[1]);
+  addedges.length = 0;
+  removeExistingShapeAndCreateNewShape();
+  updateCircles();
+  updatePolygons();}
+}
+
+// Then call this function when addedges.length === 2
+
+function handleNodeCreation(pointerPosition) {
+  
+  if (addedges.length === 0) {
     const nodeId = Date.now().toString();
     const node = { x: pointerPosition.x, y: pointerPosition.y };
+    addedges.push(nodeId);
     shapeGraph.addNode(nodeId, node);
-    shapeGraph.splitEdge(selectedEdgeIds, nodeId);
-    addedges.length = 0;
     removeExistingShapeAndCreateNewShape();
     updateCircles();
-    updatePolygons();
-    return; // Break after handling the edge selection
-  }
-
-  if (clickedCircle === null) {
-    if (addedges.length === 0) {
-      const nodeId = Date.now().toString();
-      const node = { x: pointerPosition.x, y: pointerPosition.y };
-      addedges.push(nodeId);
-      shapeGraph.addNode(nodeId, node);
-      removeExistingShapeAndCreateNewShape();
-      updateCircles();
-      return; // Break after adding a node
-    }
-
-    if (addedges.length === 1) {
-      const nodeId = Date.now().toString();
-      const node = { x: pointerPosition.x, y: pointerPosition.y };
-      addedges.push(nodeId);
-      shapeGraph.addNode(nodeId, node);
-      updateCircles();
-      updatePolygons();
-      //return; // Break after adding the second node
-    }
-  }
-
-  if (addedges.length === 2) {
-    const edgeId = Date.now().toString();
-    shapeGraph.addEdge(edgeId, addedges[0], addedges[1]);
-    addedges.length = 0;
-    removeExistingShapeAndCreateNewShape();
+  } else if (addedges.length === 1) {
+    const nodeId = Date.now().toString();
+    const node = { x: pointerPosition.x, y: pointerPosition.y };
+    addedges.push(nodeId);
+    shapeGraph.addNode(nodeId, node);
+    handleEdgeCreation();
     updateCircles();
     updatePolygons();
-    return; // Break after creating the edge
-  }
-});
+   
+  }}
+
+
 
 
 
