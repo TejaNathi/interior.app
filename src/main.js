@@ -376,7 +376,7 @@ shapeGraph.addEdge("edge9", "node8", "node6");
 const pixiShapepolygons = shapeGraph.createShapesFromCycles();
 pixiShapepolygons.forEach((polygon, index) => {
   polygon.name = `polygon_${index}`;
-  app.stage.addChild(polygon);
+ viewport.addChild(polygon);
 });
 
 function updatePolygons() {
