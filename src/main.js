@@ -280,9 +280,9 @@ class ShapeGraph {
                 if (!visitedEdges.has(edgeKey)) {
                   const line = new PIXI.Graphics();
                   line.lineStyle({
-                    width: 5,       // Line width
-                    color: 0x0000FF, // Line color
-                    alignment: 0.5,  // 0.5 for outside stroke
+                    width: 10,       // Line width
+                    color: 0xC0C0C0, // Line color
+                    alignment: 0,  // 0.5 for outside stroke
                   }); // Line color and width
                   line.moveTo(source.x, source.y);
                   line.lineTo(target.x, target.y);
@@ -302,6 +302,60 @@ class ShapeGraph {
       
         return graphics;
       }
+      handleEdgeCreation() {
+        if (selectedEdgeIds !== null) {
+          const edge = shapeGraph.edges[selectedEdgeIds];
+          const sourceNodeId = edge.source;
+          const targetNodeId = edge.target;
+      
+          const sourceNodeEdges = this.getConnectedEdges(sourceNodeId);
+          const targetNodeEdges = this.getConnectedEdges(targetNodeId);
+      
+          if (sourceNodeEdges.length > 1) {
+            const newSourceNodeId = `${sourceNodeId}_duplicate`;
+            this.duplicateNode(sourceNodeId, newSourceNodeId);
+            this.addNewEdge(newSourceNodeId, sourceNodeId);
+            this.replaceSourceNode(selectedEdgeIds, newSourceNodeId);
+          } else if (targetNodeEdges.length > 1) {
+            const newTargetNodeId = `${targetNodeId}_duplicate`;
+            this.duplicateNode(targetNodeId, newTargetNodeId);
+            this.addNewEdge(targetNodeId, newTargetNodeId);
+            this.replaceTargetNode(selectedEdgeIds, newTargetNodeId);
+          }
+        }
+      }
+      
+      getConnectedEdges(nodeId) {
+        const connectedEdges = [];
+        for (const edgeId in this.edges) {
+          const edge = this.edges[edgeId];
+          if (edge.source === nodeId || edge.target === nodeId) {
+            connectedEdges.push(edgeId);
+          }
+        }
+        return connectedEdges;
+      }
+      
+      duplicateNode(nodeId, newNodeId) {
+        const newNode = { x: this.nodes[nodeId].x, y: this.nodes[nodeId].y };
+        this.addNode(newNodeId, newNode);
+      }
+      
+      addNewEdge(sourceNodeId, targetNodeId) {
+        const edgeId = Date.now().toString();
+        this.addEdge(edgeId, sourceNodeId, targetNodeId);
+      }
+      
+      replaceSourceNode(edgeId, newSourceNodeId) {
+        const edge = this.edges[edgeId];
+        edge.source = newSourceNodeId;
+      }
+      
+      replaceTargetNode(edgeId, newTargetNodeId) {
+        const edge = this.edges[edgeId];
+        edge.target = newTargetNodeId;
+      }
+      
       
       
     
@@ -333,6 +387,7 @@ const viewport = new Viewport({
     worldWidth: canvasWidth,
     worldHeight: canvasHeight,
     divWheel: app.view,
+    
 
     events: app.renderer.events// the interaction module is important for wheel to work properly when renderer.view is placed or scaled
 })
@@ -342,7 +397,10 @@ app.stage.addChild(viewport)
 
 // activate plugins
 viewport .drag() .pinch().decelerate().wheel()
+app.renderer.backgroundColor = 0xf0f0f0; // Light gray color in hexadecimal format
 
+// Or, if you prefer setting it through the Viewport:
+viewport.backgroundColor = 0xf0f0f0; 
 // add a red box
 const sprite = viewport.addChild(new PIXI.Sprite(PIXI.Texture.WHITE))
 sprite.tint = 0xff0000
@@ -467,17 +525,10 @@ window.addEventListener("resize", onResize);
  pixiShape.interactive = true; // Enable interaction
  pixiShape.buttonMode = true; // Set cursor to pointer
  let selectedEdgeId = null;
- // Add 'mousedown' event listener to the PIXI.js app.view
-// Add event listener for mouse down on the viewport
+
 viewport.on("pointerdown", (event) => {
 
-  const globalPosition = event.data.global; // Get the global position
-
-  // Adjust the coordinates based on the viewport's position
-  
-  console.log("pointerspoition",globalPosition);
-
-  
+  const globalPosition = event.data.global;
   circles.forEach((circleData) => {
     const circle = circleData.circle;
 
@@ -492,10 +543,90 @@ viewport.on("pointerdown", (event) => {
       selectedCircle = circle;
       isDragging = true;
       viewport.pause=true;
+      return;
     }
   });
+  selectedEdgeId=checkPointerOverLine(pixiShape, globalPosition) ;
+  console.log("selectededge",selectedEdgeId);
+  if (selectedEdgeId){
+    viewport.pause=true;
+    const connectedEdges =getConnectedEdges(selectedEdgeId);
+
+console.log("connectededge source",connectedEdges);
+
+for(const connectedge of connectedEdges){
+  
+  const angle = calculateAngles(selectedEdgeId, connectedge);
+  console.log(`Angle between selected edge and connected edge (source): ${angle} degrees`);
+
+
+  }}
+
 console.log("pointerdown",selectedNode);
 });
+
+
+function handleCircleInteraction(circleData, globalPosition) {
+  const circle = circleData.circle;
+  const pointerPosition = new PIXI.Point(globalPosition.x, globalPosition.y);
+
+  if (circle.containsPoint(pointerPosition)) {
+    // Increase circle size when pointer is over it
+    circle.scale.set(1.2);
+    mouseovercircle = circleData.nodeId;
+    mouseoncirle = true;
+    console.log("mouseovercircle", mouseoncirle);
+  } else {
+    // Restore original size when pointer is outside the circle
+    circle.scale.set(1);
+    
+  }
+}
+function checkPointerOverLine(pixiShape, globalPosition) {
+  let selectedEdgeIds = null;
+  pixiShape.children.forEach((line) => {
+    const bounds = line.getBounds();
+    if (
+      globalPosition.x >= bounds.x && globalPosition.x <= bounds.x + bounds.width &&
+      globalPosition.y >= bounds.y && globalPosition.y <= bounds.y + bounds.height
+    ) {
+      // Cursor is over this line
+      selectedEdgeIds = line.edgeId;
+      return; 
+    }
+  });
+  return selectedEdgeIds;
+}
+function calculateAngles(edgeId1, edgeId2) {
+  // Get the edges from the ShapeGraph class
+  const edge1 = shapeGraph.edges[edgeId1];
+  const edge2 = shapeGraph.edges[edgeId2];
+
+  // Get the vectors representing the edges
+  const vector1 = { x: shapeGraph.nodes[edge1.target].x - shapeGraph.nodes[edge1.source].x, y: shapeGraph.nodes[edge1.target].y - shapeGraph.nodes[edge1.source].y };
+  console.log("vector1",vector1);
+  const vector2 = { x: shapeGraph.nodes[edge2.target].x - shapeGraph.nodes[edge2.source].x, y: shapeGraph.nodes[edge2.target].y - shapeGraph.nodes[edge2.source].y };
+
+  // Calculate the dot product
+  const dotProduct = vector1.x * vector2.x + vector1.y * vector2.y;
+
+  // Calculate the magnitudes
+  const magnitude1 = Math.sqrt(vector1.x**2 + vector1.y**2);
+  const magnitude2 = Math.sqrt(vector2.x**2 + vector2.y**2);
+
+  // Calculate the cosine of the angle
+  const cosineAngle = dotProduct / (magnitude1 * magnitude2);
+
+  // Calculate the angle in radians
+  const angleRadians = Math.acos(cosineAngle);
+
+  // Optionally convert the angle to degrees
+  //const angleDegrees = (angleRadians * 180) / Math.PI;
+
+  return  angleRadians;
+}
+
+
 
 
 
@@ -505,8 +636,12 @@ let nearsnapnodess=null;
 viewport.on('pointermove', (event) => {
   const globalPosition = event.data.global;
   
+  // circles.forEach((circleData) => {
+  //   handleCircleInteraction(circleData, globalPosition) ;
 
-  if (isDragging && selectedCircle) {
+  // });
+
+  if ( selectedCircle) {
     const pointerPosition =   viewport.toLocal(globalPosition);
     console.log("pointerpositon",pointerPosition,viewport);
     let snappedCursorX = pointerPosition.x;
@@ -545,14 +680,43 @@ viewport.on('pointermove', (event) => {
     removeExistingShapeAndCreateNewShape();
    
   }
+  else if (selectedEdgeId) {
+    const pointerPositions =   viewport.toLocal(globalPosition);
+    console.log("pointerpositon",pointerPositions,viewport);
+    let snappedCursorXs = pointerPositions.x;
+    let snappedCursorYs = pointerPositions.y;
+   
 
-  if (isrectselected) {
-    pixiObject.x = pointerPosition.x;
-    pixiObject.y = pointerPosition.y;
-    updateThreeObjectPosition();
-    
   }
+
+  
+
+  // if (isrectselected) {
+  //   pixiObject.x = pointerPosition.x;
+  //   pixiObject.y = pointerPosition.y;
+  //   updateThreeObjectPosition();
+    
+  // }
 });
+
+
+function getConnectedEdges(selectedEdgeId) {
+  const connectedEdges = [];
+  for (const edgeId in shapeGraph.edges) {
+      if (edgeId !== selectedEdgeId) {
+          const edge = shapeGraph.edges[edgeId];
+          if (edge.source === shapeGraph.edges[selectedEdgeId].source ||
+              edge.target === shapeGraph.edges[selectedEdgeId].source ||
+              edge.source === shapeGraph.edges[selectedEdgeId].target ||
+              edge.target === shapeGraph.edges[selectedEdgeId].target) {
+              connectedEdges.push(edgeId);
+          }
+      }
+  }
+  return connectedEdges;
+}
+
+
 
   let snapnode=null;
 
@@ -595,6 +759,7 @@ viewport.on('pointerup', () => {
   selectedCircle = null;
   clickedCircle = null;
   isrectselected = false;
+  selectedEdgeId=null;
 
   if (nearsnapnodess !== null) {
     shapeGraph.getsnapnode(clickecirid, nearsnapnodess);
@@ -613,10 +778,10 @@ function snapCursorPosition(nearestNode, pointx, pointy,angles) {
   
 
   const snapRanges = [
-    { min: -10, max: 10, axis: 'x' }, // Snap to x-axis within ±10 degrees
-    { min: 80, max: 100, axis: 'y' }, // Snap to y-axis within ±10 degrees
-    { min: 170, max: 190, axis: 'x' }, // Snap to x-axis within ±10 degrees
-    { min: -100, max: -80, axis: 'y' } // Snap to y-axis within ±10 degrees
+    { min: -2, max: 2, axis: 'x' }, // Snap to x-axis within ±10 degrees
+    { min: 88, max: 92, axis: 'y' }, // Snap to y-axis within ±10 degrees
+    { min: 178, max: 182, axis: 'x' }, // Snap to x-axis within ±10 degrees
+    { min: -90, max: -80, axis: 'y' } // Snap to y-axis within ±10 degrees
   ];
 
   for (const snapRange of snapRanges) {
@@ -705,7 +870,7 @@ let selectedEdgeIds = null;
 let clickedCircles = null; 
 viewport.on("pointerdown", (event) => {
   if (!eventsActive) {
-    return; // Do nothing if events are not active.
+    return; 
   }
   
   const globalPosition = event.data.global;
@@ -1002,7 +1167,7 @@ var scene = new THREE.Scene();
 
 const intialshapes=shapeGraph.createShape();
 
-console.log("intial shape",intialshapes)
+console.log("intial shape",intialshapes);
 
 
 class CustomExtrudeGeometry extends THREE.BufferGeometry {
