@@ -280,9 +280,9 @@ class ShapeGraph {
                 if (!visitedEdges.has(edgeKey)) {
                   const line = new PIXI.Graphics();
                   line.lineStyle({
-                    width: 10,       // Line width
+                    width: 15,       // Line width
                     color: 0xC0C0C0, // Line color
-                    alignment: 0,  // 0.5 for outside stroke
+                    alignment: 0.5,  // 0.5 for outside stroke
                   }); // Line color and width
                   line.moveTo(source.x, source.y);
                   line.lineTo(target.x, target.y);
@@ -617,14 +617,202 @@ function calculateAngles(edgeId1, edgeId2) {
   // Calculate the cosine of the angle
   const cosineAngle = dotProduct / (magnitude1 * magnitude2);
 
-  // Calculate the angle in radians
-  const angleRadians = Math.acos(cosineAngle);
-
-  // Optionally convert the angle to degrees
-  //const angleDegrees = (angleRadians * 180) / Math.PI;
-
-  return  angleRadians;
+  // Check if the angle is acute or obtuse
+  if (cosineAngle > 0) {
+    // The angle is acute, so use the cosine to calculate the angle
+    const angleRadians = Math.acos(cosineAngle);
+    const angleDegrees = (angleRadians * 180) / Math.PI;
+    return angleDegrees;
+  } else {
+    // The angle is obtuse, so subtract the cosine from 1 to get the sine and calculate the angle
+    const sineAngle = Math.sqrt(1 - cosineAngle**2);
+    const angleRadians = Math.asin(sineAngle);
+    const angleDegrees = (angleRadians * 180) / Math.PI;
+    return angleDegrees;
+  }
 }
+
+function moveHypotenuse(selectedEdgeId, deltaX, deltaY) {
+  const selectedEdge = shapeGraph.edges[selectedEdgeId];
+  const sourceNode = shapeGraph.nodes[selectedEdge.source];
+  const targetNode = shapeGraph.nodes[selectedEdge.target];
+
+  const mousex = deltaX- sourceNode.x; // Change in X from source node to mouse
+  const mouseY=deltaY- sourceNode.y; // Change in Y from source node to mouse
+
+
+  // Check if the line is vertical or horizontal
+  const isVertical = sourceNode.x === targetNode.x;
+  const isHorizontal = sourceNode.y === targetNode.y;
+
+  // Calculate the adjustments for connected nodes
+  let sourceDeltaX = 0;
+  let sourceDeltaY = 0;
+  let targetDeltaX = 0;
+  let targetDeltaY = 0;
+
+  if (isVertical) {
+    // Move only in the Y direction
+    sourceDeltaX = mousex;
+    targetDeltaX=   mousex;
+    sourceNode.x += sourceDeltaX;
+    targetNode.x += targetDeltaX;
+  } else if (isHorizontal) {
+    // Move only in the X direction
+    sourceDeltaY =mouseY;
+    targetDeltaY =mouseY;
+    sourceNode.y += sourceDeltaY;
+    targetNode.y += targetDeltaY;
+    
+  } else {
+    // Calculate adjustments based on the slope
+    const slope = (targetNode.y - sourceNode.y) / (targetNode.x - sourceNode.x);
+    const length = Math.sqrt((targetNode.x - sourceNode.x) ** 2 + (targetNode.y - sourceNode.y) ** 2);
+    const cosTheta = (targetNode.x - sourceNode.x) / length;
+    const sinTheta = (targetNode.y - sourceNode.y) / length;
+
+    // Adjust deltas based on slope
+    sourceDeltaX = mousex * cosTheta;
+    sourceDeltaY = mouseY * sinTheta;
+    targetDeltaX = mousex * cosTheta;
+    targetDeltaY =mouseY  * sinTheta;
+    sourceNode.x += sourceDeltaX;
+    sourceNode.y += sourceDeltaY;
+    targetNode.x += targetDeltaX;
+    targetNode.y += targetDeltaY;
+  
+  }
+   
+  updatePolygons();
+
+  removeExistingShapeAndCreateNewShape();
+
+
+
+
+}
+function moveEdge(selectedEdgeId, mouseX, mouseY) {
+  const selectedEdge = shapeGraph.edges[selectedEdgeId];
+  const sourceNode = shapeGraph.nodes[selectedEdge.source];
+  const targetNode = shapeGraph.nodes[selectedEdge.target];
+
+  // Calculate the delta between the mouse position and the source node position
+  const deltaX = mouseX - sourceNode.x;
+  const deltaY = mouseY - sourceNode.y;
+  const deltaXt = mouseX - targetNode.x;
+  const deltaYt = mouseY - targetNode.y;
+
+  // Get the orientations of connected edges
+  let sourceOrientation = '';
+  let targetOrientation = '';
+  let edgeOrientations;
+  let edgeOrientation;
+  // Get the connected edges of the source node
+  const connectedEdgesSource =getConnectedEdgesnode(selectedEdge.source,selectedEdgeId);
+  console.log("connectedsource",connectedEdgesSource);
+  for (const edgeId of connectedEdgesSource) {
+    const edge = shapeGraph.edges[edgeId];
+    const edgeSourceNode = shapeGraph.nodes[edge.source];
+    const edgeTargetNode = shapeGraph.nodes[edge.target];
+
+    // Determine the orientation of the connected edge
+  
+    if (edgeSourceNode.x === edgeTargetNode.x) {
+      edgeOrientation = 'vertical';
+    } else if (edgeSourceNode.y === edgeTargetNode.y) {
+      edgeOrientation = 'horizontal';
+    }
+
+    // Store the orientation based on the source node of the selected edge
+   
+      sourceOrientation = edgeOrientation;
+   // Break out of the loop once orientation is found
+    
+  }
+
+ // Get the connected edges of the target node
+const connectedEdgesTarget = getConnectedEdgesnode(selectedEdge.target,selectedEdgeId);
+console.log("connectedtarge",connectedEdgesTarget);
+for (const edgeId of connectedEdgesTarget) {
+  const edge = shapeGraph.edges[edgeId];
+  const edgeSourceNode = shapeGraph.nodes[edge.source];
+  const edgeTargetNode = shapeGraph.nodes[edge.target];
+
+  // Determine the orientation of the connected edge
+
+  if (edgeSourceNode.x === edgeTargetNode.x) {
+    edgeOrientations = 'vertical';
+  } else if (edgeSourceNode.y === edgeTargetNode.y) {
+    edgeOrientations = 'horizontal';
+  }
+
+  // Store the orientation based on both the source and target nodes of the selected edge
+  
+    targetOrientation = edgeOrientations;
+    break; // Break out of the loop once orientation is found
+  
+}
+
+  // Adjust node positions based on orientation
+  if (sourceOrientation === 'vertical') {
+    sourceNode.y += deltaY;
+  } else if (sourceOrientation === 'horizontal') {
+    sourceNode.x += deltaX;
+  }
+
+  if (targetOrientation === 'vertical') {
+    targetNode.y += deltaYt;
+  } else if (targetOrientation === 'horizontal') {
+    targetNode.x +=deltaXt;
+  }
+  
+console.log("souceorinetation",sourceOrientation);
+console.log("targetorinetation",targetOrientation);
+
+  // Update visual elements
+  removeExistingShapeAndCreateNewShape();
+  updatePolygons();
+  updateCircles();
+}
+
+
+  function getConnectedEdgesnode(nodeId, selectedEdgeId) {
+    const connectedEdges = [];
+    for (const edgeId in shapeGraph.edges) {
+      if (edgeId !== selectedEdgeId) {
+        const edge = shapeGraph.edges[edgeId];
+        if (edge.source === nodeId || edge.target === nodeId) {
+          connectedEdges.push(edgeId);
+        }
+      }
+    }
+    return connectedEdges;
+  }
+  
+
+
+
+function updateLinePosition(edgeId) {
+  const edge = shapeGraph.edges[edgeId];
+  const line = pixiShape.children.find((child) => child.edgeId === edgeId);
+
+  if (line) {
+    line.clear();
+    const sourceNode = shapeGraph.nodes[edge.source];
+    const targetNode = shapeGraph.nodes[edge.target];
+
+    line.lineStyle({
+      width: 5,
+      color: 0x0000FF,
+      alignment: 0.5,
+    });
+
+    line.moveTo(sourceNode.x, sourceNode.y);
+    line.lineTo(targetNode.x, targetNode.y);
+  }
+}
+
+
 
 
 
@@ -684,8 +872,8 @@ viewport.on('pointermove', (event) => {
     const pointerPositions =   viewport.toLocal(globalPosition);
     console.log("pointerpositon",pointerPositions,viewport);
     let snappedCursorXs = pointerPositions.x;
-    let snappedCursorYs = pointerPositions.y;
-   
+    let snappedCursorYs =pointerPositions.y;
+    moveEdge(selectedEdgeId, snappedCursorXs, snappedCursorYs);
 
   }
 
