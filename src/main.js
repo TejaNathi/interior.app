@@ -520,6 +520,10 @@ const onResize = () => {
   app.renderer.resize(window.innerWidth, window.innerHeight);
   viewport.resize(window.innerWidth, window.innerHeight);
 };
+
+
+let slope=null;
+let orientation=null;
 window.addEventListener("resize", onResize);
 
  pixiShape.interactive = true; // Enable interaction
@@ -560,7 +564,25 @@ console.log("connectededge source",connectedEdges);
 let  edgeOrientation;
 let sourceOrientation; 
 const selectedEdge = shapeGraph.edges[selectedEdgeId];
+const sourceNode = shapeGraph.nodes[selectedEdge.source];
+const targetNode = shapeGraph.nodes[selectedEdge.target];
+   const deltaXs = targetNode.x - sourceNode.x;
+const deltaYs =  targetNode.y - sourceNode.y;
 
+if (deltaXs === 0) {
+slope = Infinity; // Vertical line, slope is undefined
+} else {
+// Calculate the slope of the line
+slope = deltaYs / deltaXs;
+}
+
+console.log("Slope of edge",":",   slope);
+if (Math.abs(slope) > 1) {
+orientation = "y"; // More inclined towards the y-axis
+} else {
+orientation = "X"; // More inclined towards the x-axis
+}
+console.log("Orientation of edge:", orientation);
 
 const connectedEdgesTarget = getConnectedEdgesnode(selectedEdge.source,selectedEdgeId);
 console.log("connectedtarge",connectedEdgesTarget);
@@ -692,9 +714,20 @@ let anglesdirection;
     const edge = shapeGraph.edges[edgeId];
     const edgeSourceNode = shapeGraph.nodes[edge.source];
     const edgeTargetNode = shapeGraph.nodes[edge.target];
-
-    // Determine the orientation of the connected edge
-  
+   
+    if (selectedEdge.source === edge.source) {
+      const direction=edgeSourceNode.x- edgeTargetNode.x;
+      anglesdirection=Math.sign( direction);
+    
+          console.log("This edge's source node matches the target.", anglesdirection,direction);
+        }
+      
+        // Check if the target node of the edge matches the sourceNode
+        if (selectedEdge.source ===  edge.target) {
+          const direction= edgeSourceNode.y-edgeTargetNode.y;
+          anglesdirection=Math.sign( direction);
+          console.log("This edge's target node matches the target.",anglesdirection, direction);
+        }
     if (edgeSourceNode.x === edgeTargetNode.x) {
       edgeOrientation = 'vertical';
 
@@ -719,41 +752,39 @@ for (const edgeId of connectedEdgesTarget) {
   const edge = shapeGraph.edges[edgeId];
   const edgeSourceNode = shapeGraph.nodes[edge.source];
   const edgeTargetNode = shapeGraph.nodes[edge.target];
-  
-  // Determine the orientation of the connected edge
-  console.log("This edge's target node matches the sourceNode.",edge.target);
-  
+  const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+  const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
 
-  if (edgeSourceNode.x === edgeTargetNode.x) {
-    edgeOrientations = 'vertical';
-    if (selectedEdge.target === edge.source) {
-    
-      console.log("This edge's source node matches the sourceNode.");
-    }
-  
-    // Check if the target node of the edge matches the sourceNode
-    if (selectedEdge.target ===  edge.target) {
-      console.log("This edge's target node matches the sourceNode.");
-    }
-  
+  let slope;
 
-  } else if (edgeSourceNode.y === edgeTargetNode.y) {
-    edgeOrientations = 'horizontal';
+  // Check if the change in x is 0 (vertical line)
+  if (deltaXs === 0) {
+      slope = Infinity; // Vertical line, slope is undefined
+  } else {
+      // Calculate the slope of the line
+      slope = deltaYs / deltaXs;
+  }
+
+  console.log("Slope of edge", edgeId, ":", slope);
     if (selectedEdge.target === edge.source) {
   const direction= edgeTargetNode.x-edgeSourceNode.x;
   anglesdirection=Math.sign( direction);
 
-      console.log("This edge's source node matches the sourceNode.", anglesdirection);
+      console.log("This edge's source node matches the target.", anglesdirection,direction);
     }
   
     // Check if the target node of the edge matches the sourceNode
     if (selectedEdge.target ===  edge.target) {
       const direction= edgeSourceNode.y-edgeTargetNode.y;
       anglesdirection=Math.sign( direction);
-      console.log("This edge's target node matches the sourceNode.",anglesdirection);
+      console.log("This edge's target node matches the target.",anglesdirection, direction);
     }
   
 
+  if (edgeSourceNode.x === edgeTargetNode.x) {
+    edgeOrientations = 'vertical';
+   } else if (edgeSourceNode.y === edgeTargetNode.y) {
+    edgeOrientations = 'horizontal';
   }
 
   // Store the orientation based on both the source and target nodes of the selected edge
@@ -766,15 +797,12 @@ for (const edgeId of connectedEdgesTarget) {
   // Adjust node positions based on orientation
   if (sourceOrientation === 'vertical') {
     
-    if(mousedirectiony==1){
+  
 
     sourceNode.y += deltaY  ;
     console.log("deltyvalue y iscoming", deltaY,sourceNode.y);
-    }
-  else{
-    sourceNode.y+=(deltaY);
-    console.log("deltyvalue y iscoming", deltaY,sourceNode.y);
-  }
+    
+
     const sourceYDirection = Math.sign( sourceNode.y);
 
   
@@ -794,7 +822,7 @@ for (const edgeId of connectedEdgesTarget) {
 
 
   if (targetOrientation === 'vertical') {
-    
+    if(anglesdirection==-1){
     const angleInRadians = angleSSS * Math.PI / 180; // Convert degrees to radians
 
     let targetdelta=Math.tan(angleInRadians)*deltaX;
@@ -805,7 +833,22 @@ for (const edgeId of connectedEdgesTarget) {
    
     
      console.log("deltytvaluetarget", targetdelta,targetNode.y);
-  }  
+  } 
+else if(anglesdirection==1){
+
+  const angleInRadians = angleSSS * Math.PI / 180; // Convert degrees to radians
+
+  let targetdelta=Math.tan(angleInRadians)*deltaX;
+  targetNode.y +=(targetdelta);
+
+  const targetXDirection = Math.sign( deltaX);
+  
+ 
+  
+   console.log("deltytvaluetarget", targetdelta,targetNode.y);
+
+} }
+
 
   
 else if (targetOrientation === 'horizontal') {
@@ -818,7 +861,7 @@ else if (targetOrientation === 'horizontal') {
     targetNode.x +=targetdelta;
     
   
-    console.log("targetdeltathis one",targetdelta,targetNode.x);}
+    console.log("targetdeltathis twooo",targetdelta,targetNode.x);}
 else if(anglesdirection==1){
 
   const angleInRadians = angleSSS * Math.PI / 180; // Convert degrees to radians
@@ -862,13 +905,15 @@ else if(anglesdirection==1){
     const selectedEdge = shapeGraph.edges[selectedEdgeId];
     const sourceNode = shapeGraph.nodes[selectedEdge.source];
     const targetNode = shapeGraph.nodes[selectedEdge.target];
+    
   
     // Calculate the delta between the mouse position and the source node position
     const deltaX = mouseX - sourceNode.x;
     const deltaY = mouseY - sourceNode.y;
     const deltaYt = mouseY - targetNode.y;
     const deltaXt = mouseX - targetNode.x;
-
+let slopsource;
+let slopetarget
     let priousposition=sourceNode.x;
     console.log("previouspostion",priousposition,deltaX)
     // Get the orientations of connected edges
@@ -883,19 +928,21 @@ else if(anglesdirection==1){
       const edgeSourceNode = shapeGraph.nodes[edge.source];
       const edgeTargetNode = shapeGraph.nodes[edge.target];
   
-      // Determine the orientation of the connected edge
-      if (edgeSourceNode.x === edgeTargetNode.x) {
-        edgeOrientation = 'vertical';
-      } else if (edgeSourceNode.y === edgeTargetNode.y) {
-        edgeOrientation = 'horizontal';
-      } else {
- 
-        edgeOrientation = 'slope';
-      }
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+  const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+
   
-      // Store the orientation based on the source node of the selected edge
-      sourceOrientation = edgeOrientation;
-      // Break out of the loop once orientation is found
+
+  // Check if the change in x is 0 (vertical line)
+  if (deltaXs === 0) {
+      slopsource = Infinity; // Vertical line, slope is undefined
+  } else {
+      // Calculate the slope of the line
+      slopsource = deltaYs / deltaXs;
+  }
+
+  console.log("Slope of edge", edgeId, ":",   slopsource);
+
       break;
     }
   
@@ -905,49 +952,46 @@ else if(anglesdirection==1){
       const edge = shapeGraph.edges[edgeId];
       const edgeSourceNode = shapeGraph.nodes[edge.source];
       const edgeTargetNode = shapeGraph.nodes[edge.target];
-  
-      // Determine the orientation of the connected edge
-      if (edgeSourceNode.x === edgeTargetNode.x) {
-        edgeOrientation = 'vertical';
-      } else if (edgeSourceNode.y === edgeTargetNode.y) {
-        edgeOrientation = 'horizontal';
-      } else {
-       
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
     
-        edgeOrientation = 'slope';
+   
+    
+      // Check if the change in x is 0 (vertical line)
+      if (deltaXs === 0) {
+          slopetarget = Infinity; // Vertical line, slope is undefined
+      } else {
+          // Calculate the slope of the line
+          slopetarget = deltaYs / deltaXs;
       }
-  
-      // Store the orientation based on the target node of the selected edge
-      targetOrientation = edgeOrientation;
-      // Break out of the loop once orientation is found
+    
+      console.log("Slope of edge", edgeId, ":",  slopetarget);
+     
+
       break;
     }
   
-    console.log("yspos",sourceNode.y);
- 
-      sourceNode.x += deltaX;
 
-      targetNode.x+=deltaXt;
-      let currentposoition = sourceNode.x;
+ if(orientation==="y"){
+      sourceNode.y +=(slopsource* deltaX);
+      sourceNode.x+=deltaX;
 
-      console.log("cureent posio",currentposoition)
-
-      if (targetOrientation==="slope"){
+      targetNode.x+=deltaX;
+      targetNode.y +=(slopetarget* deltaX);
       
-       const deltaYForSlope = deltaYt * Math.tan(angleSSS);
-       console.log("anglesss",angleSSS,deltaYForSlope);
-         targetNode.y += deltaYForSlope;
-      }
-    else if(sourceOrientation==="slope"){
-      const positionx=priousposition-currentposoition;
-      console.log("posfdhgf",positionx);
-    const  deltaYForSlope = positionx * Math.tan(angleSSS);
-    console.log("anglessssource",Math.tan(angleSSS));
-const deltas=deltaYForSlope*deltaY
-      sourceNode.y+=deltaYForSlope;
-      console.log("sourypos",sourceNode.y)
 
-    }
+
+ }
+      
+else if(orientation==="X"){
+  
+  sourceNode.x +=(deltaY/slopsource);
+      sourceNode.y+=deltaY;
+
+      targetNode.y+=deltaY;
+      targetNode.x +=( deltaY/slopetarget);
+      console.log("working");
+}
   
    
 
@@ -1042,7 +1086,7 @@ viewport.on('pointermove', (event) => {
     console.log("pointerpositon",pointerPositions,viewport);
     let snappedCursorXs = pointerPositions.x;
     let snappedCursorYs =pointerPositions.y;
-    moveEdge(selectedEdgeId, snappedCursorXs, snappedCursorYs);
+    moveEdges(selectedEdgeId, snappedCursorXs, snappedCursorYs);
 
   }
 
@@ -1123,7 +1167,8 @@ angleSSS=null;
     nearsnapnodess = null;
   }
   snapnode = null;
-
+slope=null;
+orientation=null;
   clickecirid = null;
   neighbors = null;
   selectedNode = null;
