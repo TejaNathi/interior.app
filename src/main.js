@@ -41,41 +41,7 @@ class ShapeGraph {
     removeEdge(edgeId) {
       delete this.edges[edgeId];
     }
-    splitedges(edgeId, nodesArray) {
-      const edge = this.edges[edgeId];
-      const sourceNode = this.nodes[edge.source];
-    
-      // Calculate distances of each node from the source node
-      const distances = nodesArray.map(node => this.calculateDistance(node, sourceNode));
-    
-      // Create an array of indices sorted based on distances
-      const sortedIndices = distances.map((_, index) => index).sort((a, b) => distances[a] - distances[b]);
-    
-      // Reorder nodesArray based on sorted indices
-      const sortedNodesArray = sortedIndices.map(index => nodesArray[index]);
-    
-      // Create new edges based on the sorted nodes array
-      let prevNodeId = edge.source;
-      for (let i = 0; i < sortedNodesArray.length; i++) {
-        const newNodeId = uuid.v4(); // Unique ID for the new node
-        const newNode = sortedNodesArray[i];
-        this.addNode(newNodeId, newNode);
-    
-        // Add new edge from previous node to current node
-        const newEdgeId = uuid.v4(); // Unique ID for the new edge
-        this.addEdge(newEdgeId, prevNodeId, newNodeId);
-        console.log("New edge from", prevNodeId, "to", newNodeId, "created.");
-    
-        prevNodeId = newNodeId; // Update previous node ID for next iteration
-      }
-    
-      // Add edge from last node to target node
-      const lastNodeId = prevNodeId;
-      const targetNodeId = edge.target;
-      const lastEdgeId = uuid.v4(); // Unique ID for the new edge
-      this.addEdge(lastEdgeId, lastNodeId, targetNodeId);
-      console.log("New edge from", lastNodeId, "to target node", targetNodeId, "created.");
-    }
+
     
     calculateDistance(node1, node2) {
       const dx = node1.x - node2.x;
@@ -91,9 +57,11 @@ class ShapeGraph {
       // Calculate distances of each node from the source node
       const distances = {};
       nodesArray.forEach(nodeId => {
+        
           const node = this.nodes[nodeId];
           const distance = Math.sqrt(Math.pow(node.x - this.nodes[sourceNodeId].x, 2) + Math.pow(node.y - this.nodes[sourceNodeId].y, 2));
           distances[nodeId] = distance;
+          console.log("distances",distance);
       });
     
       // Sort the nodes based on their distances from the source node
@@ -102,19 +70,23 @@ class ShapeGraph {
       // Iterate over the sorted nodes and add edges accordingly
       let prevNodeId = sourceNodeId;
       nodesArray.forEach(nodeId => {
-          // Add a new edge between the source node and the current node
+        console.log("nodearrays",nodesArray);
           const newEdgeId = uuid.v4(); // Generate unique ID for the new edge
-          this.addEdge(newEdgeId, prevNodeId, nodeId);
+         this.addEdge(newEdgeId, prevNodeId, nodeId);
     
-          // Prepare for the next iteration
+         
           prevNodeId = nodeId;
+          console.log("nodeid",nodeId);
+          //
+       //   this.removeEdge(edgeId);
       });
     
       // Add the final edge between the last node and the target node of the original edge
-      const newEdgeId = uuid.v4(); // Generate unique ID for the new edge
-      this.addEdge(newEdgeId, prevNodeId, edge.target);
+   const newEdgeId = uuid.v4(); // Generate unique ID for the new edge
+   this.addEdge(newEdgeId, prevNodeId, edge.target);
     
-      // Remove the original edge
+  //     Remove the original edge
+      
       this.removeEdge(edgeId);
   }
   
@@ -127,7 +99,7 @@ class ShapeGraph {
         // Get the source and target nodes of the existing edge
         const sourceNodeId = edge.source;
         const targetNodeId = edge.target;
-    
+    //console.log("all the edges",this.getAllEdges());
         // Generate unique IDs for the new edges
         const newEdge1Id = uuid.v4(); // Unique ID for the first edge
         const newEdge2Id =  uuid.v4(); // Unique ID for the second edge
@@ -138,6 +110,7 @@ class ShapeGraph {
     
         // Remove the original edge
         this.removeEdge(edgeId);
+       // console.log("all the edges",this.getAllEdges());
     
       //  // console.log("New Edge 1 ID:", newEdge1Id);
       //  // console.log("New Edge 2 ID:", newEdge2Id);
@@ -219,7 +192,7 @@ class ShapeGraph {
             const neighbor = edge.source === nodeId ? edge.target : edge.source;
             
             if (neighbor !== parent) {
-              console.log("parent",startNode,path.length);
+              //console.log("parent",startNode,path.length);
               if (neighbor === startNode && path.length > 2) {
                 path.push(startNode);
             
@@ -452,7 +425,7 @@ class ShapeGraph {
 
 
 function splitingnodes(edgeId) {
-  
+  console.log("intial edges",shapeGraph.getAllEdges());
 
   // Get the newly added edge
   const newEdge = shapeGraph.edges[edgeId];
@@ -462,11 +435,13 @@ let nodeidss=[];
   for (const otherEdgeId of edgeKeys) {
     if (otherEdgeId !== edgeId) {
       const otherEdge = shapeGraph.edges[otherEdgeId];
+   
       // Detect intersection between the new edge and otherEdge
       const intersectionPoint = detectEdgeIntersection(newEdge, otherEdge);
-      
+     // console.log("onsegmentsss",intersectionPoint,newEdge,otherEdgeId);
+   
       if (intersectionPoint && onSegment(intersectionPoint, newEdge) && onSegment(intersectionPoint, otherEdge)) {
-        console.log("onsegment");
+    //   console.log("onsegment");
         const newNodeId = uuid.v4();// Unique ID for the new node
         // Create a new node at the intersection point
         const newNode = { x: intersectionPoint.x, y: intersectionPoint.y };
@@ -476,31 +451,108 @@ let nodeidss=[];
       // shapeGraph.splitEdge(edgeId, newNodeId);
         // Split the other edge at the intersection point
         shapeGraph.splitEdge(otherEdgeId, newNodeId);
+        console.log("otheredges",otherEdgeId)
      
-      console.log("allnode",newNodeId);
+    //  console.log("spliting edges",otherEdgeId, shapeGraph.getAllEdges());
 
-
+    updatePolygons();
+    updateCircles();
+    removeExistingShapeAndCreateNewShape();  
       }
     }
   }
- shapeGraph.splitEdges(edgeId, nodeidss);
+  //  shapeGraph.splitEdges(edgeId, nodeidss);
+ console.log("spliting edges",edgeId, nodeidss,shapeGraph.getAllEdges());
+
+ updatePolygons();
+ updateCircles();
+ removeExistingShapeAndCreateNewShape();  
+}
+function splitingnodemove(edgeId) {
+  console.log("intial edges",shapeGraph.getAllEdges());
+
+  // Get the newly added edge
+  const newEdge = shapeGraph.edges[edgeId];
+  const edgeKeys = Object.keys(shapeGraph.edges); // Get the keys of this.edges
+let nodeidss=[];
+  // Iterate through all other edges
+  for (const otherEdgeId of edgeKeys) {
+    if (otherEdgeId !== edgeId) {
+      const otherEdge = shapeGraph.edges[otherEdgeId];
+   
+      // Detect intersection between the new edge and otherEdge
+      const intersectionPoint = detectEdgeIntersection(newEdge, otherEdge);
+     // console.log("onsegmentsss",intersectionPoint,newEdge,otherEdgeId);
+   
+      if (intersectionPoint && onSegment(intersectionPoint, newEdge) && onSegment(intersectionPoint, otherEdge)) {
+    //   console.log("onsegment");
+        const newNodeId = uuid.v4();// Unique ID for the new node
+        // Create a new node at the intersection point
+        const newNode = { x: intersectionPoint.x, y: intersectionPoint.y };
+        nodeidss.push(newNodeId);
+        // Add the new node to the graph
+        shapeGraph.addNode(newNodeId, newNode);
+      // shapeGraph.splitEdge(edgeId, newNodeId);
+        // Split the other edge at the intersection point
+        shapeGraph.splitEdge(otherEdgeId, newNodeId);
+        console.log("otheredges",otherEdgeId)
+     
+    //  console.log("spliting edges",otherEdgeId, shapeGraph.getAllEdges());
+
+    updatePolygons();
+    updateCircles();
+    removeExistingShapeAndCreateNewShape();  
+      }
+    }
+  }
+ 
+  if (nodeidss.length==2){ 
+
+    
+   const newEdgeId=uuid.v4();
+   shapeGraph.addEdge(newEdgeId,nodeidss[0],nodeidss[1]);
+   shapeGraph.removeEdge(edgeId);
+
+
+}
+ console.log("nodesthere",nodeidss.length);
+ console.log("spliting edges",edgeId, nodeidss.length,shapeGraph.getAllEdges());
 
  updatePolygons();
  updateCircles();
  removeExistingShapeAndCreateNewShape();  
 }
 
+
 function onSegment(point, edge) {
   const [p1, p2] = [shapeGraph.nodes[edge.source], shapeGraph.nodes[edge.target]];
-  return (
-    (point.x <= Math.max(p1.x-0.01, p2.x-0.01) && point.x >= Math.min(p1.x-0.01, p2.x-0.01)) &&
-    (point.y <= Math.max(p1.y-0.01, p2.y-0.01) && point.y >= Math.min(p1.y-0.01, p2.y-0.01))
+
+  // Calculate the bounding box of the segment
+  const minX = Math.min(p1.x, p2.x);
+  const maxX = Math.max(p1.x, p2.x);
+  const minY = Math.min(p1.y, p2.y);
+  const maxY = Math.max(p1.y, p2.y);
+
+  // Scale the bounding box by 10%
+  const toleranceX = (maxX - minX) * 0.1; // 10% of the segment's width
+  const toleranceY = (maxY - minY) * 0.1; // 10% of the segment's height
+
+  const result = (
+    (point.x >= minX - toleranceX && point.x <= maxX + toleranceX) &&
+    (point.y >= minY - toleranceY && point.y <= maxY + toleranceY)
   );
+
+  return result;
 }
 
 
+
+
+
+
+
 function detectEdgeIntersection(newEdge, otherEdge) {
-  console.log("till here it is working ");
+ // console.log("till here it is working ");
   const currentSourceNode = shapeGraph.nodes[newEdge.source];
   const currentTargetNode = shapeGraph.nodes[newEdge.target];
 
@@ -728,10 +780,24 @@ window.addEventListener("resize", onResize);
  pixiShape.interactive = true; // Enable interaction
  pixiShape.buttonMode = true; // Set cursor to pointer
  let selectedEdgeId = null;
- let angleSSS=null ;
-viewport.on("pointerdown", (event) => {
+ let angleSSS=[] ;
+ let orineted=[];
+ let connectedEdgesSource;
+ let connectedEdgesTarget;
+ let edgeRanges = [];
+ let edgerangestarget=[];
+let connectededges=false;
+let hasconnectedsource=false;
+let hasconnectedtarget=false;
+let sameslopes=false;
+let sourceduplicate=false;
+let targetduplicate=false;
 
+
+viewport.on("pointerdown", (event) => {
+  if (!eventsActive) {
   const globalPosition = event.data.global;
+
   circles.forEach((circleData) => {
     const circle = circleData.circle;
 
@@ -749,14 +815,17 @@ viewport.on("pointerdown", (event) => {
       return;
     }
   });
+
+
   selectedEdgeId=checkPointerOverLine(pixiShape, globalPosition) ;
   console.log("selectededge",selectedEdgeId);
   if (selectedEdgeId){
     viewport.pause=true;
-    const connectedEdges =getConnectedEdges(selectedEdgeId);
+    
+    isEdgeSelected = true;
+    // const connectedEdges =getConnectedEdges(selectedEdgeId);
 
-console.log("connectededge source",connectedEdges);
-
+// console.log("connectededge source",connectedEdges);
 
 
 
@@ -765,52 +834,277 @@ let sourceOrientation;
 const selectedEdge = shapeGraph.edges[selectedEdgeId];
 const sourceNode = shapeGraph.nodes[selectedEdge.source];
 const targetNode = shapeGraph.nodes[selectedEdge.target];
+const sourceNodeid  =selectedEdge.source
+const targetnodeid=selectedEdge.target
    const deltaXs = targetNode.x - sourceNode.x;
 const deltaYs =  targetNode.y - sourceNode.y;
 
 if (deltaXs === 0) {
-slope = Infinity; // Vertical line, slope is undefined
+slope = Infinity; 
 } else {
-// Calculate the slope of the line
+
 slope = deltaYs / deltaXs;
 }
 
-console.log("Slope of edge",":",   slope);
+//console.log("Slope of edge",":",   slope);
 if (Math.abs(slope) > 1) {
 orientation = "y"; // More inclined towards the y-axis
 } else {
 orientation = "X"; // More inclined towards the x-axis
 }
-console.log("Orientation of edge:", orientation);
 
-const connectedEdgesTarget = getConnectedEdgesnode(selectedEdge.source,selectedEdgeId);
-console.log("connectedtarge",connectedEdgesTarget);
-for (const edgeId of connectedEdgesTarget) {
-  const edge = shapeGraph.edges[edgeId];
-  const edgeSourceNode = shapeGraph.nodes[edge.source];
-  const edgeTargetNode = shapeGraph.nodes[edge.target];
-  
+edgeRanges=[];
+edgerangestarget=[];
 
-  // Determine the orientation of the connected edge
-
-  if (edgeSourceNode.x === edgeTargetNode.x) {
-    edgeOrientation = 'vertical';
-    angleSSS=calculateAngles(selectedEdgeId,edgeId);
-    console.log("anglesss",angleSSS);
-  } else if (edgeSourceNode.y === edgeTargetNode.y) {
-    edgeOrientation= 'horizontal';
-    angleSSS=calculateAngles(selectedEdgeId,edgeId);
-    console.log("anglessshorizontaltarget",angleSSS);
-  }
-
-
-
-    break; // Break out of the loop once orientation is found
-  
+ connectedEdgesSource = getConnectedEdgesnode(selectedEdge.source, selectedEdgeId);
+ if (connectedEdgesSource .length>=2){
+  //connectededges=true;
+  hasconnectedsource=true;
 }
+
+if (connectedEdgesSource.length==1){
+  const angleData=calculateAngles(selectedEdgeId,connectedEdgesSource);
+  const { angleDegrees } = angleData;
+  if (angleDegrees > 155 || angleDegrees < 30) {
+    sourceduplicate=true;
+
+    
+    console.log(" sorcee is  met" ,sourceduplicate);
+}
+ }
+ const slopeed = calculateSlopesAndEdges(connectedEdgesSource, sourceNode);
+ 
+//  if (slopeed.length === 2) {
+//   const slope1 = slopeed[0].slope.toFixed(3); // Round slope to three decimal places
+//   const slope2 = slopeed[1].slope.toFixed(3); // Round slope to three decimal places
+
+//   if (slope1 === slope2) {
+//     sameslopes=true;
+//   }
+// }
+processConnectedEdges(connectedEdgesSource,slopeed,edgeRanges);
+
+
+ connectedEdgesTarget = getConnectedEdgesnode(selectedEdge.target, selectedEdgeId);
+
+ if (connectedEdgesTarget.length>=2){
+  hasconnectedtarget=true;
+ }
+ if (connectedEdgesTarget.length==1){
+  const angleData=calculateAngles(selectedEdgeId,connectedEdgesTarget);
+  const { angleDegrees } = angleData;
+  if (angleDegrees > 155 || angleDegrees < 30) {
+    targetduplicate=true;
+    console.log("Angle condition is met", targetduplicate=true);
+}
+ }
+
+
+const filteredEdges = orineted.filter(angle => {
+  return angle.angleDegrees > 155 || angle.angleDegrees < 30;
+});
+
+const filteredEdgeIds = filteredEdges.map(angle => angle.edgeId2);
+console.log("Filtered Edge IDs:", filteredEdgeIds);
+
+  
+    // for (const edgeId of connectedEdgesTarget) {
+    //   const edge = shapeGraph.edges[edgeId];
+    //   const edgeSourceNode = shapeGraph.nodes[edge.source];
+    //   const edgeTargetNode = shapeGraph.nodes[edge.target];
+    //   const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+    //   const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+
+    
+    // }
+    const slopeedd = calculateSlopesAndEdges(connectedEdgesTarget, targetNode);
+    processConnectedEdges(connectedEdgesTarget,slopeedd,edgerangestarget);
+    //console.log("target",slopeedd,connectedEdgesTarget,edgerangestarget);
+
+  }
+  else{
+    isEdgeSelected=false;
+
+  }
+  return; 
+}});
+
+
+
+
+
+function processConnectedEdges(connectedEdgesSource, slopeed, edgerangess) {
+  let angle = [];
+  let connectedslope = [];
+  const clockwiseEdges = [];
+  const counterclockwiseEdges = [];
+
+  for (const edgeId of connectedEdgesSource) {
+      const edge = shapeGraph.edges[edgeId];
+      const edgeSourceNode = shapeGraph.nodes[edge.source];
+      const edgeTargetNode = shapeGraph.nodes[edge.target];
+
+      // Calculate the angles and orientation
+      const anglesData = calculateAngles(selectedEdgeId, edgeId);
+      const orientation = anglesData.angleOrientation;
+
+      if (!isNaN(anglesData.angleDegrees)) {
+          angle.push(anglesData);
+      }
+
+      // Add the edge ID to the corresponding array based on orientation
+      if (orientation === "clockwise") {
+          clockwiseEdges.push({ edgeId, angle: anglesData.angleDegrees });
+      } else {
+          counterclockwiseEdges.push({ edgeId, angle: anglesData.angleDegrees });
+      }
+
+      const minRange = Math.min(edgeSourceNode.x, edgeTargetNode.x);
+      const maxRange = Math.max(edgeSourceNode.x, edgeTargetNode.x);
+
+      // Add the edge to edgeRanges if it has a non-zero range
   }
 
-});
+  console.log("angledata", angle, slopeed);
+
+  const leftEdges = slopeed.filter((item) => item.side === "left");
+  const rightEdges = slopeed.filter((item) => item.side === "right");
+
+  // Select the edge with the most negative slope from the left side
+  const lowestSlopeLeftEdge = getEdgeWithLowestSlope(leftEdges);
+  // Select the edge with the most positive slope from the right side
+  const highestSlopeRightEdge = getEdgeWithHighestSlope(rightEdges);
+
+  console.log("finalEdges", lowestSlopeLeftEdge, highestSlopeRightEdge, "leftand right", leftEdges, rightEdges);
+
+  const finalEdges = [];
+  if (lowestSlopeLeftEdge) {
+      finalEdges.push(lowestSlopeLeftEdge.edgeId);
+  }
+  if (highestSlopeRightEdge) {
+      finalEdges.push(highestSlopeRightEdge.edgeId);
+  }
+
+  if (finalEdges.length == 2) {
+      connectedEdgesSource = finalEdges;
+
+      for (const edgeId of finalEdges) {
+          const edge = shapeGraph.edges[edgeId];
+          const edgeSourceNode = shapeGraph.nodes[edge.source];
+          const edgeTargetNode = shapeGraph.nodes[edge.target];
+          const minRange = Math.min(edgeSourceNode.x, edgeTargetNode.x);
+          const maxRange = Math.max(edgeSourceNode.x, edgeTargetNode.x);
+          const minNodeId = edgeSourceNode.x < edgeTargetNode.x ? edge.source : edge.target;
+          const maxNodeId = edgeSourceNode.x > edgeTargetNode.x ? edge.source : edge.target;
+          if (minRange !== maxRange) {
+              edgerangess.push({ edgeId, minRange, maxRange, minNodeId, maxNodeId });
+          }
+          connectedslope.push(edgeId);
+      }
+  }
+}
+
+function getEdgeWithLowestSlope(edges) {
+  let lowestSlopeEdge = null;
+  let lowestSlope = Number.MAX_VALUE;
+  for (const edge of edges) {
+      if (edge.slope < lowestSlope) {
+          lowestSlope = edge.slope;
+          lowestSlopeEdge = edge;
+      }
+  }
+  return lowestSlopeEdge;
+}
+
+function getEdgeWithHighestSlope(edges) {
+  let highestSlopeEdge = null;
+  let highestSlope = Number.MIN_VALUE;
+  for (const edge of edges) {
+      if (edge.slope > highestSlope) {
+          highestSlope = edge.slope;
+          highestSlopeEdge = edge;
+      }
+  }
+  return highestSlopeEdge;
+}
+
+
+
+
+function compareSlopes(slopes) {
+  let uniqueValues = new Set();
+  let firstValues = [];
+
+  // Loop through the array and extract the slope values
+  for (let slope of slopes) {
+      // Extract slope value
+      let slopeValue = slope.slope;
+
+      // Convert to fixed 4 decimal places
+      let roundedValue = slopeValue.toFixed(4);
+
+      // Add the rounded value to the set to check uniqueness
+      uniqueValues.add(roundedValue);
+
+      // Store the first 4 decimal places for each value
+      firstValues.push(roundedValue);
+  }
+
+  // If all values are different, activate something
+  if (uniqueValues.size === slopes.length) {
+      // Activate something
+      console.log("All slopes are different.");
+      // Do something
+  } else {
+      // If array slopes are matching, do something else
+      console.log("Some slopes are matching.");
+      // Do something else
+  }
+}
+
+
+
+
+
+function calculateSlopesAndEdges(connectedEdges, targetnodes) {
+  const slopesAndEdges = [];
+
+  for (const edgeId of connectedEdges) {
+    const edge = shapeGraph.edges[edgeId];
+    const sourceNode = shapeGraph.nodes[edge.source];
+    const targetNode = shapeGraph.nodes[edge.target];
+
+    // Calculate the slope of the edge
+    let slope;
+    if (targetNode.x !== sourceNode.x) {
+      slope = (targetNode.y - sourceNode.y) / (targetNode.x - sourceNode.x);
+    } else {
+      // Handle the case where the slope is undefined (vertical line)
+      // You can set a default value or handle it based on your application logic
+      slope = Infinity; // or any other suitable value
+    }
+
+    // Determine if the slope is within the desired range (-1 to 1)
+    if (Math.abs(slope) <= 1) {
+      // Determine if the edge is on the left or right side of the target node
+      let side;
+      if (targetnodes.x === sourceNode.x) {
+       
+        side = targetnodes.x > targetNode.x ? 'left' : 'right';
+      } else {
+        
+        side = targetnodes.x > sourceNode.x ? 'left' : 'right';
+      }
+
+      // Push the slope, edge ID, and side into the array
+      slopesAndEdges.push({ slope, edgeId, side });
+    }
+  }
+
+  return slopesAndEdges;
+}
+
+
 
 
 function handleCircleInteraction(circleData, globalPosition) {
@@ -829,6 +1123,7 @@ function handleCircleInteraction(circleData, globalPosition) {
     
   }
 }
+
 function checkPointerOverLine(pixiShape, globalPosition) {
   let selectedEdgeIds = null;
   pixiShape.children.forEach((line) => {
@@ -850,34 +1145,44 @@ function calculateAngles(edgeId1, edgeId2) {
   const edge2 = shapeGraph.edges[edgeId2];
 
   // Get the vectors representing the edges
-  const vector1 = { x: shapeGraph.nodes[edge1.target].x - shapeGraph.nodes[edge1.source].x, y: shapeGraph.nodes[edge1.target].y - shapeGraph.nodes[edge1.source].y };
-  console.log("vector1",vector1);
-  const vector2 = { x: shapeGraph.nodes[edge2.target].x - shapeGraph.nodes[edge2.source].x, y: shapeGraph.nodes[edge2.target].y - shapeGraph.nodes[edge2.source].y };
+  const vector1 = {
+    x: shapeGraph.nodes[edge1.target].x - shapeGraph.nodes[edge1.source].x,
+    y: shapeGraph.nodes[edge1.target].y - shapeGraph.nodes[edge1.source].y
+  };
+  const vector2 = {
+    x: shapeGraph.nodes[edge2.target].x - shapeGraph.nodes[edge2.source].x,
+    y: shapeGraph.nodes[edge2.target].y - shapeGraph.nodes[edge2.source].y
+  };
+
+  // Determine the sign of the cross product to determine the angle direction
+  const crossProduct = vector1.x * vector2.y - vector1.y * vector2.x;
+  let angleOrientation;
+  if (crossProduct >= 0) {
+    angleOrientation = "counterclockwise";
+  } else {
+    angleOrientation = "clockwise";
+  }
 
   // Calculate the dot product
   const dotProduct = vector1.x * vector2.x + vector1.y * vector2.y;
 
   // Calculate the magnitudes
-  const magnitude1 = Math.sqrt(vector1.x**2 + vector1.y**2);
-  const magnitude2 = Math.sqrt(vector2.x**2 + vector2.y**2);
+  const magnitude1 = Math.sqrt(vector1.x ** 2 + vector1.y ** 2);
+  const magnitude2 = Math.sqrt(vector2.x ** 2 + vector2.y ** 2);
 
   // Calculate the cosine of the angle
   const cosineAngle = dotProduct / (magnitude1 * magnitude2);
 
-  // Check if the angle is acute or obtuse
-  if (cosineAngle > 0) {
-    // The angle is acute, so use the cosine to calculate the angle
-    const angleRadians = Math.acos(cosineAngle);
-    const angleDegrees = (angleRadians * 180) / Math.PI;
-    return angleDegrees;
-  } else {
-    // The angle   is obtuse, so subtract the cosine from 1 to get the sine and calculate the angle
-    const sineAngle = Math.sqrt(1 - cosineAngle**2);
-    const angleRadians = Math.asin(sineAngle);
-    const angleDegrees = (angleRadians * 180) / Math.PI;
-    return angleDegrees;
-  }
+  // Calculate the angle in radians
+  const angleRadians = Math.acos(cosineAngle);
+
+  // Convert the angle to degrees
+  const angleDegrees = angleRadians * (180 / Math.PI);
+
+  return { angleDegrees, angleOrientation, edgeId2 };
+
 }
+
 
 
 function moveEdge(selectedEdgeId, mouseX, mouseY) {
@@ -1045,16 +1350,28 @@ console.log("notworking",delta_x,sourceNode.x,sourceNode.y,deltaXs);
     const deltaY = mouseY - sourceNode.y;
     const deltaYt = mouseY - targetNode.y;
     const deltaXt = mouseX - targetNode.x;
+    let direction;
+    if (deltaX > 0) {
+        direction = "right";
+        console.log("direc",direction);
+    } else if (deltaX < 0) {
+        direction = "left";
+        console.log("direc",direction);
+    } else {
+        direction = "no movement";
+    }
+
 let slopsource;
 let slopetarget
     let priousposition=sourceNode.x;
-    console.log("previouspostion",priousposition,deltaX)
+    //console.log("previouspostion",priousposition,deltaX)
     // Get the orientations of connected edges
     let sourceOrientation = '';
     let targetOrientation = '';
     let edgeOrientation;
   let angle ;
     // Get the connected edges of the source node
+
     const connectedEdgesSource = getConnectedEdgesnode(selectedEdge.source, selectedEdgeId);
     for (const edgeId of connectedEdgesSource) {
       const edge = shapeGraph.edges[edgeId];
@@ -1074,7 +1391,7 @@ let slopetarget
       slopsource = deltaYs / deltaXs;
   }
 
-  console.log("Slope of edge", edgeId, ":",   slopsource);
+  //console.log("Slope of edge", edgeId, ":",   slopsource);
 
       break;
     }
@@ -1098,7 +1415,7 @@ let slopetarget
           slopetarget = deltaYs / deltaXs;
       }
     
-      console.log("Slope of edge", edgeId, ":",  slopetarget);
+     // console.log("Slope of edge", edgeId, ":",  slopetarget);
      
 
       break;
@@ -1123,7 +1440,7 @@ else if(orientation==="X"){
 
       targetNode.y+=deltaY;
       targetNode.x +=( deltaY/slopetarget);
-      console.log("working");
+  
 }
   
    
@@ -1135,8 +1452,769 @@ else if(orientation==="X"){
     updateCircles();
   }
 
+
+  function moveEdgetargetdup(selectedEdgeId, mouseX, mouseY) {
+    const selectedEdge = shapeGraph.edges[selectedEdgeId];
+    const sourceNode = shapeGraph.nodes[selectedEdge.source];
+    const targetNode = shapeGraph.nodes[selectedEdge.target];
+    
+  
+    // Calculate the delta between the mouse position and the source node position
+    const deltaX = mouseX - sourceNode.x;
+    const deltaY = mouseY - sourceNode.y;
+    const deltaYt = mouseY - targetNode.y;
+    const deltaXt = mouseX - targetNode.x;
+    let direction;
+    if (deltaX > 0) {
+        direction = "right";
+        console.log("direc",direction);
+    } else if (deltaX < 0) {
+        direction = "left";
+        console.log("direc",direction);
+    } else {
+        direction = "no movement";
+    }
+
+let slopsource;
+let slopetarget
+    let priousposition=sourceNode.x;
+    //console.log("previouspostion",priousposition,deltaX)
+    // Get the orientations of connected edges
+    let sourceOrientation = '';
+    let targetOrientation = '';
+    let edgeOrientation;
+  let angle ;
+    // Get the connected edges of the source node
+
+    const connectedEdgesSource = getConnectedEdgesnode(selectedEdge.source, selectedEdgeId);
+    for (const edgeId of connectedEdgesSource) {
+      const edge = shapeGraph.edges[edgeId];
+      const edgeSourceNode = shapeGraph.nodes[edge.source];
+      const edgeTargetNode = shapeGraph.nodes[edge.target];
+  
+    const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+  const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+
   
 
+
+  if (deltaXs === 0) {
+      slopsource = Infinity; 
+  } else {
+     
+      slopsource = deltaYs / deltaXs;
+  }
+
+  //console.log("Slope of edge", edgeId, ":",   slopsource);
+
+      break;
+    }
+  
+    // Get the connected edges of the target node
+    const connectedEdgesTarget = getConnectedEdgesnode(selectedEdge.target, selectedEdgeId);
+    for (const edgeId of connectedEdgesTarget) {
+      const edge = shapeGraph.edges[edgeId];
+      const edgeSourceNode = shapeGraph.nodes[edge.source];
+      const edgeTargetNode = shapeGraph.nodes[edge.target];
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+      // Check if the change in x is 0 (vertical line)
+      if (deltaXs === 0) {
+          slopetarget = Infinity; // Vertical line, slope is undefined
+      } else {
+          // Calculate the slope of the line
+          slopetarget = deltaYs / deltaXs;
+      }
+    
+     // console.log("Slope of edge", edgeId, ":",  slopetarget);
+     
+
+      break;
+    }
+  
+
+ if(orientation==="y"){
+      sourceNode.y +=(slopsource* deltaX);
+      sourceNode.x+=deltaX;
+
+      targetNode.x+=deltaX;
+      targetNode.y +=(slopsource* deltaX);
+
+      if(duptargetnode){
+        drawLines(targetNode.x, targetNode.y, duptargetnode.x, duptargetnode.y);
+      }
+      
+
+
+ }
+      
+else if(orientation==="X"){
+  
+  sourceNode.x +=(deltaY/slopsource);
+      sourceNode.y+=deltaY;
+
+      targetNode.y+=deltaY;
+      targetNode.x +=( deltaY/slopetarget);
+  
+}
+  
+   
+
+  
+    // Update visual elements
+    removeExistingShapeAndCreateNewShape();
+  //  updatePolygons();
+    updateCircles();
+  }
+  function moveEdgesoucedup(selectedEdgeId, mouseX, mouseY) {
+    const selectedEdge = shapeGraph.edges[selectedEdgeId];
+    const sourceNode = shapeGraph.nodes[selectedEdge.source];
+    const targetNode = shapeGraph.nodes[selectedEdge.target];
+    
+  
+    // Calculate the delta between the mouse position and the source node position
+    const deltaX = mouseX - sourceNode.x;
+    const deltaY = mouseY - sourceNode.y;
+    const deltaYt = mouseY - targetNode.y;
+    const deltaXt = mouseX - targetNode.x;
+    let direction;
+    if (deltaX > 0) {
+        direction = "right";
+        console.log("direc",direction);
+    } else if (deltaX < 0) {
+        direction = "left";
+        console.log("direc",direction);
+    } else {
+        direction = "no movement";
+    }
+
+let slopsource;
+let slopetarget
+    let priousposition=sourceNode.x;
+    //console.log("previouspostion",priousposition,deltaX)
+    // Get the orientations of connected edges
+    let sourceOrientation = '';
+    let targetOrientation = '';
+    let edgeOrientation;
+  let angle ;
+    // Get the connected edges of the source node
+
+    const connectedEdgesSource = getConnectedEdgesnode(selectedEdge.source, selectedEdgeId);
+    for (const edgeId of connectedEdgesSource) {
+      const edge = shapeGraph.edges[edgeId];
+      const edgeSourceNode = shapeGraph.nodes[edge.source];
+      const edgeTargetNode = shapeGraph.nodes[edge.target];
+  
+    const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+  const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+
+  
+
+
+  if (deltaXs === 0) {
+      slopsource = Infinity; 
+  } else {
+     
+      slopsource = deltaYs / deltaXs;
+  }
+
+  //console.log("Slope of edge", edgeId, ":",   slopsource);
+
+      break;
+    }
+  
+    // Get the connected edges of the target node
+    const connectedEdgesTarget = getConnectedEdgesnode(selectedEdge.target, selectedEdgeId);
+    for (const edgeId of connectedEdgesTarget) {
+      const edge = shapeGraph.edges[edgeId];
+      const edgeSourceNode = shapeGraph.nodes[edge.source];
+      const edgeTargetNode = shapeGraph.nodes[edge.target];
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+      // Check if the change in x is 0 (vertical line)
+      if (deltaXs === 0) {
+          slopetarget = Infinity; // Vertical line, slope is undefined
+      } else {
+          // Calculate the slope of the line
+          slopetarget = deltaYs / deltaXs;
+      }
+    
+     // console.log("Slope of edge", edgeId, ":",  slopetarget);
+     
+
+      break;
+    }
+  
+
+ if(orientation==="y"){
+      sourceNode.y +=( slopetarget* deltaX);
+      sourceNode.x+=deltaX;
+
+      targetNode.x+=deltaX;
+      targetNode.y +=( slopetarget* deltaX);
+      if(dupsourcenode){
+        drawLines(sourceNode.x, sourceNode.y, dupsourcenode.x, dupsourcenode.y);
+      }
+
+ }
+      
+else if(orientation==="X"){
+  
+  sourceNode.x +=(deltaY/slopsource);
+      sourceNode.y+=deltaY;
+
+      targetNode.y+=deltaY;
+      targetNode.x +=( deltaY/slopetarget);
+  
+}
+  
+   
+
+  
+    // Update visual elements
+    removeExistingShapeAndCreateNewShape();
+  //  updatePolygons();
+    updateCircles();
+  }
+
+  let soucenodes=null;
+  let targetnodeds=null;
+  let closesourcenode=null;
+  let closetargetnode=null;
+  function moveEdged(selectedEdgeId, mouseX, mouseY) {
+    const selectedEdge = shapeGraph.edges[selectedEdgeId];
+    const sourceNode = shapeGraph.nodes[selectedEdge.source];
+    const targetNode = shapeGraph.nodes[selectedEdge.target];
+    targetnodeds=selectedEdge.target;
+    soucenodes=selectedEdge.source;
+
+    //console.log("this function is working",sourceNode, targetNode,selectedEdgeId);
+    // Calculate the delta between the mouse position and the source node position
+    const deltaX = mouseX - sourceNode.x;
+    const deltaY = mouseY - sourceNode.y;
+    const deltaYt = mouseY - targetNode.y;
+    const deltaXt = mouseX - targetNode.x;
+let slopsource;
+let slopetarget
+    let priousposition=sourceNode.x;
+    let activatedEdgeId;
+    let activateedgeidtarget;
+
+//onsole.log("connectedsource",connectedEdgesSource);
+
+
+ 
+    for (const { edgeId, minRange, maxRange } of edgeRanges) {
+        if (mouseX >= minRange && mouseX <= maxRange) {
+            activatedEdgeId = edgeId;
+            break;
+        }
+    }
+    let closestNodeIds = null;
+    // If mouse position is outside the range, activate the closest edge
+    if (!activatedEdgeId) {
+        let minDistance = Infinity;
+        console.log("here is it")
+        for (const { edgeId, minRange, maxRange, minNodeId, maxNodeId } of edgeRanges) {
+            const distanceToMin = Math.abs(mouseX - minRange);
+            const distanceToMax = Math.abs(mouseX - maxRange);
+            const minDistanceToEdge = Math.min(distanceToMin, distanceToMax);
+            splitedgeids=null;
+            
+            if (minDistanceToEdge < minDistance) {
+              minDistance = minDistanceToEdge;
+              // Update closestNodeId based on which range (min or max) is closer to mouseX
+              closestNodeIds = distanceToMin < distanceToMax ? minNodeId : maxNodeId;
+              activatedEdgeId = edgeId;
+              
+          }
+      }
+      if (closestNodeIds) {
+        const closestNode = shapeGraph.nodes[closestNodeIds];
+        console.log("Closest Node ID:", closestNodeIds);
+        closesourcenode=  closestNodeIds;
+        // Draw line from targetNode to closestNode
+        drawLines(sourceNode.x, sourceNode.y, closestNode.x, closestNode.y);
+    }
+        }
+    
+   if(activatedEdgeId){
+  
+    const edge = shapeGraph.edges[activatedEdgeId];
+       const edgeSourceNode = shapeGraph.nodes[edge.source];
+    const edgeTargetNode = shapeGraph.nodes[edge.target];
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+
+       
+       slopsource = deltaYs / deltaXs;
+       console.log("slopessource", slopsource)
+    
+  
+    
+      
+    }
+
+
+    for (const { edgeId, minRange, maxRange } of edgerangestarget) {
+      console.log("edgeranged",  edgeId,edgerangestarget);
+        if (  mouseX <= maxRange&& mouseX >= minRange) {
+          
+            activateedgeidtarget = edgeId;
+            console.log("edgerange", activateedgeidtarget);
+        //    console.log("activatededge", mouseX,minRange,maxRange);
+            break;
+            
+        }
+    }
+  if (!activateedgeidtarget) {
+    let minDistance = Infinity;
+    let closestNodeId = null; // Initialize the variable to store the closest node ID
+    console.log("here is it");
+    for (const { edgeId, minRange, maxRange, minNodeId, maxNodeId } of edgerangestarget) {
+        const distanceToMin = Math.abs(mouseX - minRange);
+        const distanceToMax = Math.abs(mouseX - maxRange);
+        const minDistanceToEdge = Math.min(distanceToMin, distanceToMax);
+        
+        if (minDistanceToEdge < minDistance) {
+            minDistance = minDistanceToEdge;
+            // Update closestNodeId based on which range (min or max) is closer to mouseX
+            closestNodeId = distanceToMin < distanceToMax ? minNodeId : maxNodeId;
+            activateedgeidtarget = edgeId;
+            
+        }
+    }
+    if (closestNodeId) {
+      const closestNode = shapeGraph.nodes[closestNodeId];
+      closetargetnode=closestNodeId;
+
+      // Draw line from targetNode to closestNode
+      drawLine(targetNode.x, targetNode.y, closestNode.x, closestNode.y);
+  }
+    console.log("Closest Node ID:", closestNodeId);
+}
+
+   if(activateedgeidtarget){
+  
+    const edge = shapeGraph.edges[activateedgeidtarget];
+       const edgeSourceNode = shapeGraph.nodes[edge.source];
+    const edgeTargetNode = shapeGraph.nodes[edge.target];
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+
+       
+       slopetarget = deltaYs / deltaXs;
+       console.log("slopessource", slopsource)
+    
+  
+    
+      
+    }
+
+   // console.log("connectedEdgesTarget",connectedEdgesTarget);
+    
+    // for (const edgeId of connectedEdgesTarget) {
+    //   const edge = shapeGraph.edges[edgeId];
+    //   const edgeSourceNode = shapeGraph.nodes[edge.source];
+    //   const edgeTargetNode = shapeGraph.nodes[edge.target];
+    //   const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+    //   const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+    //   // Check if the change in x is 0 (vertical line)
+    //   if (deltaXs === 0) {
+    //       slopetarget = Infinity; // Vertical line, slope is undefined
+    //   } else {
+    //       // Calculate the slope of the line
+    //       slopetarget = deltaYs / deltaXs;
+    //   }
+    
+    //  //` console.log("Slope of edge", edgeId, ":",  slopetarget);
+     
+
+    //   break;
+    // }
+  
+
+
+   
+  
+
+ if(orientation==="y"){
+    sourceNode.y +=(slopsource* deltaX);
+      sourceNode.x+=deltaX;
+
+     targetNode.x+=deltaX;
+      targetNode.y +=(slopetarget* deltaX);
+      
+
+
+ }
+      
+else if(orientation==="X"){
+  
+  sourceNode.x +=(deltaY/slopsource);
+      sourceNode.y+=deltaY;
+
+      targetNode.y+=deltaY;
+      targetNode.x +=( deltaY/slopetarget);
+     // console.log("working");
+}
+  
+   
+
+  
+    // Update visual elements
+    removeExistingShapeAndCreateNewShape();
+  //  updatePolygons();
+    updateCircles();
+  }
+
+
+
+  function moveEdgesource(selectedEdgeId, mouseX, mouseY) {
+    const selectedEdge = shapeGraph.edges[selectedEdgeId];
+    const sourceNode = shapeGraph.nodes[selectedEdge.source];
+    const targetNode = shapeGraph.nodes[selectedEdge.target];
+    targetnodeds=selectedEdge.target;
+    soucenodes=selectedEdge.source;
+
+    //console.log("this function is working",sourceNode, targetNode,selectedEdgeId);
+    // Calculate the delta between the mouse position and the source node position
+    const deltaX = mouseX - sourceNode.x;
+    const deltaY = mouseY - sourceNode.y;
+    const deltaYt = mouseY - targetNode.y;
+    const deltaXt = mouseX - targetNode.x;
+let slopsource;
+let slopetarget
+    let priousposition=sourceNode.x;
+    let activatedEdgeId;
+    let activateedgeidtarget;
+
+//onsole.log("connectedsource",connectedEdgesSource);
+
+
+ 
+    for (const { edgeId, minRange, maxRange } of edgeRanges) {
+        if (mouseX >= minRange && mouseX <= maxRange) {
+            activatedEdgeId = edgeId;
+            break;
+        }
+    }
+    let closestNodeIds = null;
+    // If mouse position is outside the range, activate the closest edge
+    if (!activatedEdgeId) {
+        let minDistance = Infinity;
+        console.log("here is it")
+        for (const { edgeId, minRange, maxRange, minNodeId, maxNodeId } of edgeRanges) {
+            const distanceToMin = Math.abs(mouseX - minRange);
+            const distanceToMax = Math.abs(mouseX - maxRange);
+            const minDistanceToEdge = Math.min(distanceToMin, distanceToMax);
+            splitedgeids=null;
+            
+            if (minDistanceToEdge < minDistance) {
+              minDistance = minDistanceToEdge;
+              // Update closestNodeId based on which range (min or max) is closer to mouseX
+              closestNodeIds = distanceToMin < distanceToMax ? minNodeId : maxNodeId;
+              activatedEdgeId = edgeId;
+              
+          }
+      }
+      if (closestNodeIds) {
+        const closestNode = shapeGraph.nodes[closestNodeIds];
+        console.log("Closest Node ID:", closestNodeIds);
+        closesourcenode=  closestNodeIds;
+        // Draw line from targetNode to closestNode
+        drawLines(sourceNode.x, sourceNode.y, closestNode.x, closestNode.y);
+    }
+        }
+    
+   if(activatedEdgeId){
+  
+    const edge = shapeGraph.edges[activatedEdgeId];
+       const edgeSourceNode = shapeGraph.nodes[edge.source];
+    const edgeTargetNode = shapeGraph.nodes[edge.target];
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+
+       
+       slopsource = deltaYs / deltaXs;
+       console.log("slopessource", slopsource)
+    
+  
+    
+      
+    }
+
+
+   
+   console.log("connectedEdgesTarget",connectedEdgesTarget);
+    
+    for (const edgeId of connectedEdgesTarget) {
+      const edge = shapeGraph.edges[edgeId];
+      const edgeSourceNode = shapeGraph.nodes[edge.source];
+      const edgeTargetNode = shapeGraph.nodes[edge.target];
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+      // Check if the change in x is 0 (vertical line)
+      if (deltaXs === 0) {
+          slopetarget = Infinity; // Vertical line, slope is undefined
+      } else {
+          // Calculate the slope of the line
+          slopetarget = deltaYs / deltaXs;
+      }
+    
+     //` console.log("Slope of edge", edgeId, ":",  slopetarget);
+     
+
+      break;
+    }
+  
+
+
+   
+  
+
+ if(orientation==="y"){
+    sourceNode.y +=(slopsource* deltaX);
+      sourceNode.x+=deltaX;
+
+     targetNode.x+=deltaX;
+      targetNode.y +=(slopetarget* deltaX);
+      
+
+
+ }
+      
+else if(orientation==="X"){
+  
+  sourceNode.x +=(deltaY/slopsource);
+      sourceNode.y+=deltaY;
+
+      targetNode.y+=deltaY;
+      targetNode.x +=( deltaY/slopetarget);
+     // console.log("working");
+}
+  
+   
+
+  
+    // Update visual elements
+    removeExistingShapeAndCreateNewShape();
+  //  updatePolygons();
+    updateCircles();
+  }
+function moveEdgetarget(selectedEdgeId, mouseX, mouseY) {
+    const selectedEdge = shapeGraph.edges[selectedEdgeId];
+    const sourceNode = shapeGraph.nodes[selectedEdge.source];
+    const targetNode = shapeGraph.nodes[selectedEdge.target];
+    targetnodeds=selectedEdge.target;
+    soucenodes=selectedEdge.source;
+
+    //console.log("this function is working",sourceNode, targetNode,selectedEdgeId);
+    // Calculate the delta between the mouse position and the source node position
+    const deltaX = mouseX - sourceNode.x;
+    const deltaY = mouseY - sourceNode.y;
+    const deltaYt = mouseY - targetNode.y;
+    const deltaXt = mouseX - targetNode.x;
+let slopsource;
+let slopetarget
+    let priousposition=sourceNode.x;
+    let activatedEdgeId;
+    let activateedgeidtarget;
+
+
+
+
+ 
+  
+    for (const edgeId of connectedEdgesSource) {
+      const edge = shapeGraph.edges[edgeId];
+      const edgeSourceNode = shapeGraph.nodes[edge.source];
+      const edgeTargetNode = shapeGraph.nodes[edge.target];
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+      // Check if the change in x is 0 (vertical line)
+      if (deltaXs === 0) {
+        slopsource = Infinity; // Vertical line, slope is undefined
+      } else {
+          // Calculate the slope of the line
+          slopsource = deltaYs / deltaXs;
+      }
+    
+ 
+     
+
+      break;
+    }
+  
+    for (const { edgeId, minRange, maxRange } of edgerangestarget) {
+      
+        if (  mouseX <= maxRange&& mouseX >= minRange) {
+          
+            activateedgeidtarget = edgeId;
+           
+            break;
+            
+        }
+    }
+  if (!activateedgeidtarget) {
+    let minDistance = Infinity;
+    let closestNodeId = null; // Initialize the variable to store the closest node ID
+    console.log("here is it");
+    for (const { edgeId, minRange, maxRange, minNodeId, maxNodeId } of edgerangestarget) {
+        const distanceToMin = Math.abs(mouseX - minRange);
+        const distanceToMax = Math.abs(mouseX - maxRange);
+        const minDistanceToEdge = Math.min(distanceToMin, distanceToMax);
+        
+        if (minDistanceToEdge < minDistance) {
+            minDistance = minDistanceToEdge;
+            // Update closestNodeId based on which range (min or max) is closer to mouseX
+            closestNodeId = distanceToMin < distanceToMax ? minNodeId : maxNodeId;
+            activateedgeidtarget = edgeId;
+            
+        }
+    }
+    if (closestNodeId) {
+      const closestNode = shapeGraph.nodes[closestNodeId];
+      closetargetnode=closestNodeId;
+
+      // Draw line from targetNode to closestNode
+      drawLine(targetNode.x, targetNode.y, closestNode.x, closestNode.y);
+  }
+    
+}
+
+   if(activateedgeidtarget){
+  
+    const edge = shapeGraph.edges[activateedgeidtarget];
+       const edgeSourceNode = shapeGraph.nodes[edge.source];
+    const edgeTargetNode = shapeGraph.nodes[edge.target];
+      const deltaXs = edgeTargetNode.x - edgeSourceNode.x;
+      const deltaYs = edgeTargetNode.y - edgeSourceNode.y;
+    
+   
+    
+
+       
+       slopetarget = deltaYs / deltaXs;
+      
+    
+  
+    
+      
+    }
+
+
+
+   
+  
+
+ if(orientation==="y"){
+    sourceNode.y +=(slopsource* deltaX);
+      sourceNode.x+=deltaX;
+
+     targetNode.x+=deltaX;
+      targetNode.y +=(slopetarget* deltaX);
+      
+
+
+ }
+      
+else if(orientation==="X"){
+  
+  sourceNode.x +=(deltaY/slopsource);
+      sourceNode.y+=deltaY;
+
+      targetNode.y+=deltaY;
+      targetNode.x +=( deltaY/slopetarget);
+     // console.log("working");
+}
+  
+   
+
+  
+    // Update visual elements
+    removeExistingShapeAndCreateNewShape();
+  //  updatePolygons();
+    updateCircles();
+  }
+  
+  
+  // Function to draw a line from (x1, y1) to (x2, y2)
+  let lineGraphics = null; // Initialize lineGraphics variable outside the function
+
+  function drawLine(x1, y1, x2, y2) {
+      if (lineGraphics) {
+          // If lineGraphics already exists, remove it from the viewport
+          viewport.removeChild(lineGraphics);
+          lineGraphics.destroy(); // Clean up the graphics object
+      }
+  
+      lineGraphics = new PIXI.Graphics(); // Create a new PIXI.Graphics object
+  
+      lineGraphics.lineStyle({
+          width: 15,       // Line width
+          color: 0xC0C0C0, // Line color
+          alignment: 0.5,  // 0.5 for outside stroke
+      }); // Set line style (width, color)
+      lineGraphics.moveTo(x1, y1); // Move to starting point
+      lineGraphics.lineTo(x2, y2); // Draw line to ending point
+  
+      console.log("lineGraphics", lineGraphics);
+  
+      // Add the lineGraphics to the viewport
+      viewport.addChild(lineGraphics); // Assuming 'viewport' is your PIXI Container
+  }
+  let lineGraphicss = null; // Initialize lineGraphics variable outside the function
+
+  function drawLines(x1, y1, x2, y2) {
+      if (lineGraphicss) {
+          // If lineGraphics already exists, remove it from the viewport
+          viewport.removeChild(lineGraphicss);
+          lineGraphicss.destroy(); // Clean up the graphics object
+      }
+  
+      lineGraphicss = new PIXI.Graphics(); // Create a new PIXI.Graphics object
+  
+      lineGraphicss.lineStyle({
+          width: 15,       // Line width
+          color: 0xC0C0C0, // Line color
+          alignment: 0.5,  // 0.5 for outside stroke
+      }); // Set line style (width, color)
+      lineGraphicss.moveTo(x1, y1); // Move to starting point
+      lineGraphicss.lineTo(x2, y2); // Draw line to ending point
+  
+      console.log("lineGraphics", lineGraphicss);
+  
+      // Add the lineGraphics to the viewport
+      viewport.addChild(lineGraphicss); // Assuming 'viewport' is your PIXI Container
+  }
+  
+
+  
 
 function updateLinePosition(edgeId) {
   const edge = shapeGraph.edges[edgeId];
@@ -1159,9 +2237,13 @@ function updateLinePosition(edgeId) {
 }
 
 
-
+let isEdgeSelected = false;
 let nearsnapnodess=null;
-
+let splitedgeids=null
+let dupsourcenode=null;
+let duptargetnode=null;
+let duptargetnodeid=null;
+let dupsourcenodeid=null;
 viewport.on('pointermove', (event) => {
   const globalPosition = event.data.global;
   
@@ -1169,6 +2251,7 @@ viewport.on('pointermove', (event) => {
   //   handleCircleInteraction(circleData, globalPosition) ;
 
   // });
+  if (!eventsActive) {
 
   if ( selectedCircle) {
     const pointerPosition =   viewport.toLocal(globalPosition);
@@ -1210,23 +2293,154 @@ viewport.on('pointermove', (event) => {
    
   }
   else if (selectedEdgeId) {
+    console.log("allmousedownedges",shapeGraph.getAllEdges());
+
     const pointerPositions =   viewport.toLocal(globalPosition);
     //console.log("pointerpositon",pointerPositions,viewport);
+    const selectedEdge = shapeGraph.edges[selectedEdgeId];
+const sourceNode = shapeGraph.nodes[selectedEdge.source];
+const targetNode = shapeGraph.nodes[selectedEdge.target];
+const targetnodes=selectedEdge.target;
+const sourceNodes = selectedEdge.source;
+dupsourcenodeid=soucenodes;
+duptargetnodeid=targetnodeds;
+if (isEdgeSelected ) {
+
+  if (hasconnectedsource==true && hasconnectedtarget==true) {
+    const newSourceNodeId = uuid.v4();
+    const newTargetNodeId = uuid.v4();
+    shapeGraph.addNode(newSourceNodeId, { x: sourceNode.x, y: sourceNode.y });
+    shapeGraph.addNode(newTargetNodeId, { x: targetNode.x, y: targetNode.y });
+    shapeGraph.removeEdge(selectedEdgeId);
+    updateCircles();
+    removeExistingShapeAndCreateNewShape();
+    const newEdgeId = uuid.v4();
+    shapeGraph.addEdge(newEdgeId, newSourceNodeId, newTargetNodeId);
+    selectedEdgeId = newEdgeId;
+    splitedgeids = newEdgeId;
+} else {
+    if (hasconnectedsource) {
+        const newSourceNodeId = uuid.v4();
+        shapeGraph.addNode(newSourceNodeId, { x: sourceNode.x, y: sourceNode.y });
+        const newEdgeId = uuid.v4();
+        shapeGraph.addEdge(newEdgeId, newSourceNodeId, targetnodes);
+        shapeGraph.removeEdge(selectedEdgeId);
+        selectedEdgeId = newEdgeId;
+        splitedgeids = newEdgeId;
+     //   
+    }
+
+    if (hasconnectedtarget) {
+        const newTargetNodeId = uuid.v4(); 
+        shapeGraph.addNode(newTargetNodeId, { x: targetNode.x, y: targetNode.y });
+        const newEdgeId = uuid.v4();
+        shapeGraph.addEdge(newEdgeId, sourceNodes, newTargetNodeId);
+        shapeGraph.removeEdge(selectedEdgeId);
+        selectedEdgeId = newEdgeId;
+        splitedgeids = newEdgeId;
+       // shapeGraph.removeEdge(selectedEdgeId);
+    }
+
+    if (sourceduplicate){
+      const newSourceNodeId = uuid.v4();
+        shapeGraph.addNode(newSourceNodeId, { x: sourceNode.x, y: sourceNode.y });
+        const newEdgeId = uuid.v4();
+        shapeGraph.addEdge(newEdgeId, newSourceNodeId, targetnodes);
+        shapeGraph.removeEdge(selectedEdgeId);
+      
+       selectedEdgeId = newEdgeId;
+       dupsourcenode=sourceNode;       // splitedgeids = newEdgeId;
+
+    }
+    if (targetduplicate){
+      const newTargetNodeId = uuid.v4(); 
+      shapeGraph.addNode(newTargetNodeId, { x: targetNode.x, y: targetNode.y });
+      const newEdgeId = uuid.v4();
+      shapeGraph.addEdge(newEdgeId, sourceNodes, newTargetNodeId);
+   shapeGraph.removeEdge(selectedEdgeId);
+      selectedEdgeId = newEdgeId;
+    duptargetnodenode=targetNode;
+      console.log("new edges is target created",newEdgeId  );
+      //splitedgeids = newEdgeId;
+    }
+
+    // Update visual elements
+    updateCircles();
+    removeExistingShapeAndCreateNewShape();
+}  
+
+
+  // Update the flag to indicate that a new edge has been added
+  isEdgeSelected = false;
+//connectededges=false;
+
+
+ 
+ 
+ 
+
+
+   
+   
+
+  }     
+  if(hasconnectedsource==true&& hasconnectedtarget==true){
+  let snappedCursorXs = pointerPositions.x;
+  let snappedCursorYs =pointerPositions.y;
+  moveEdged(selectedEdgeId, snappedCursorXs, snappedCursorYs);
+  }
+  else if( hasconnectedsource==true){
     let snappedCursorXs = pointerPositions.x;
     let snappedCursorYs =pointerPositions.y;
-    moveEdges(selectedEdgeId, snappedCursorXs, snappedCursorYs);
-
-  }
-
-  
-
+    console.log("single edges",selectedEdgeId,shapeGraph.edges[selectedEdgeId]);
+moveEdgesource(selectedEdgeId,snappedCursorXs,snappedCursorYs);
   // if (isrectselected) {
   //   pixiObject.x = pointerPosition.x;
   //   pixiObject.y = pointerPosition.y;
   //   updateThreeObjectPosition();
     
-  // }
-});
+  }
+  else if(  hasconnectedtarget==true){
+    let snappedCursorXs = pointerPositions.x;
+    let snappedCursorYs =pointerPositions.y;
+    console.log("single edges",selectedEdgeId,shapeGraph.edges[selectedEdgeId]);
+moveEdgetarget(selectedEdgeId,snappedCursorXs,snappedCursorYs);
+  // if (isrectselected) {
+  //   pixiObject.x = pointerPosition.x;
+  //   pixiObject.y = pointerPosition.y;
+  //   updateThreeObjectPosition();
+    
+  }
+  else{
+if (sourceduplicate){
+     
+  let snappedCursorXs = pointerPositions.x;
+  let snappedCursorYs =pointerPositions.y;
+  moveEdgesoucedup(selectedEdgeId,snappedCursorXs,snappedCursorYs);
+
+}
+
+else if( targetduplicate){
+
+  let snappedCursorXs = pointerPositions.x;
+  let snappedCursorYs =pointerPositions.y;
+  moveEdgetargetdup(selectedEdgeId,snappedCursorXs,snappedCursorYs);
+
+}
+else{
+
+    
+    let snappedCursorXs = pointerPositions.x;
+    let snappedCursorYs =pointerPositions.y;
+   // console.log("single edges",selectedEdgeId,shapeGraph.edges[selectedEdgeId]);
+
+    
+moveEdges(selectedEdgeId,snappedCursorXs,snappedCursorYs);
+}
+  }
+}}});
+
+
 
 
 function getConnectedEdges(selectedEdgeId) {
@@ -1289,11 +2503,83 @@ viewport.on('pointerup', () => {
   clickedCircle = null;
   isrectselected = false;
   selectedEdgeId=null;
+  sameslopes=false;
 angleSSS=null;
+orineted=[];
+sourceduplicate=false;
+targetduplicate=false;
+
+// edgeRanges=[];
+// edgerangestarget=[];
+console.log("nodes",shapeGraph.nodes);
+
+console.log("closenodes",soucenodes,targetnodeds);
+if (closesourcenode!=null){
+  const edgeid=uuid.v4();
+ shapeGraph.addEdge(edgeid,soucenodes,closesourcenode);
+  closesourcenode=null;
+  if (lineGraphicss) {
+    // If lineGraphics already exists, remove it from the viewport
+    viewport.removeChild(lineGraphicss);
+    lineGraphicss.destroy();
+    // Clean up the graphics object
+}
+
+
+}
+if (closetargetnode!=null){
+  const edgeids=uuid.v4();
+  shapeGraph.addEdge(edgeids,targetnodeds,closetargetnode);
+  closetargetnode=null;
+  if (lineGraphics) {
+    // If lineGraphics already exists, remove it from the viewport
+    viewport.removeChild(lineGraphics);
+    lineGraphics.destroy(); // Clean up the graphics object
+}
+
+
+}
+connectededges=false;
+if(splitedgeids!=null){
+  //console.log("this is here")
+splitingnodemove(splitedgeids);
+splitedgeids=null;
+}
+
+if (dupsourcenode){
+  const edgeid=uuid.v4();
+ shapeGraph.addEdge(edgeid,soucenodes,dupsourcenodeid);
+ console.log("it is preformed");
+  dupsourcenode=null;
+  if (lineGraphicss) {
+    // If lineGraphics already exists, remove it from the viewport
+    viewport.removeChild(lineGraphicss);
+    lineGraphicss.destroy();
+    // Clean up the graphics object
+}
+
+}
+if (duptargetnode){
+  const edgeid=uuid.v4();
+ shapeGraph.addEdge(edgeid,targetnodeds,duptargetnodeid);
+ console.log("it is preformed");
+ duptargetnode=null;
+  if (lineGraphicss) {
+    // If lineGraphics already exists, remove it from the viewport
+    viewport.removeChild(lineGraphicss);
+    lineGraphicss.destroy();
+    // Clean up the graphics object
+}
+
+}
+
+hasconnectedsource=false;
+hasconnectedtarget=false;
   if (nearsnapnodess !== null) {
-    shapeGraph.getsnapnode(clickecirid, nearsnapnodess);
+    shapeGraph. getsnapnode(clickecirid, nearsnapnodess);
     nearsnapnodess = null;
   }
+ 
   snapnode = null;
 slope=null;
 orientation=null;
@@ -1407,16 +2693,20 @@ viewport.on("pointerdown", (event) => {
   const pointerPosition = viewport.toLocal(globalPosition);
 
   if (mouseoncirle) {
+    console.log("this is working")
     handleCircleClick();
     handleEdgeCreation();
-    console.log("Working on handling circle click");
-  } else {
+   // console.log("Working on handling circle click");
+  }
+   else {
     pixiShape.children.forEach((line) => {
       const bounds = line.getBounds();
+    
       if (
         globalPosition.x >= bounds.x && globalPosition.x <= bounds.x + bounds.width &&
         globalPosition.y >= bounds.y && globalPosition.y <= bounds.y + bounds.height
       ) {
+        console.log("bound",bounds);
         // Cursor is over this line
         selectedEdgeIds = line.edgeId;
         return; // No need to continue checking other lines
@@ -1435,8 +2725,12 @@ viewport.on("pointerdown", (event) => {
      // console.log("Working on handling edge selection");
       return;
     } else {
+      if(mouseoncirle==false){
+
+
       handleNodeCreation(pointerPosition);
-    //  console.log("Working on handling node creation");
+      console.log("this is first");
+      }
     }
   }
 });
@@ -1450,7 +2744,7 @@ viewport.on("pointermove", (event) =>{
   if (!eventsActive) {
     return; // Do nothing if events are not active.
   }
-
+  mouseoncirle=false;
   const globalPosition = event.data.global;
 
   // Iterate through circles to check if pointer is over any circle
@@ -1459,13 +2753,13 @@ viewport.on("pointermove", (event) =>{
 
     if (circle.containsPoint(new PIXI.Point(globalPosition.x, globalPosition.y))) {
       // Increase circle size when pointer is over it
-      circle.scale.set(1.2); // Example: Increase size by 20%
+      circle.scale.set(1.8); // Example: Increase size by 20%
       mouseovercircle=circleData.nodeId;
       mouseoncirle=true;
-      console.log("mouseovecircle",mouseoncirle);
+      //console.log("mouseovecircle",mouseoncirle);
      
     } else {
-      // Restore original size when pointer is outside the circle
+      
       circle.scale.set(1);
       
     // Example: Restore to original size
@@ -1484,7 +2778,7 @@ viewport.on("pointerout",(event) =>{
     circle.scale.set(1); // Example: Restore to original size
   });
   mouseoncirle=false;
-  console.log("mouseovecircle",mouseoncirle);
+ // console.log("mouseovecircle",mouseoncirle);
 });
 function handleCircleClick() {
   
@@ -1493,6 +2787,7 @@ function handleCircleClick() {
   updateCircles();
   console.log("circleclicked", clickedCircles);
   removeExistingShapeAndCreateNewShape();
+   clickedCircles=null;
 
 }
 function handleEdgeCreation() {
@@ -1501,10 +2796,12 @@ function handleEdgeCreation() {
   
   const edgeId = Date.now().toString();
   shapeGraph.addEdge(edgeId, addedges[0], addedges[1]);
-  splitingnodes(edgeId);
+  //splitingnodes(edgeId);
   addedges.length = 0;
   removeExistingShapeAndCreateNewShape();
   updateCircles();
+  console.log("newedges created");
+  clickedCircles=null;
   // updatePolygons();
 }
 }
