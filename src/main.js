@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import { Viewport } from 'pixi-viewport'
 
-const uuid = require('uuid');
+import { v4 as uuidv4 } from 'uuid';
+const uuid = { v4: uuidv4 };
 
 
 
